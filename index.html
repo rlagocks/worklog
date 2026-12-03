@@ -370,8 +370,13 @@ $('#f').addEventListener('submit',async e=>{
   const ts=st.editTs||(dup?dup.ts:Date.now());
   const ent={id,date:st.date,hours:v,type:st.type,memo:$('#memo').value.trim(),ts};
   const old=entries.find(x=>x.id===id)||null;
+  // 수정하면서 이미 기록이 있는 날로 옮기면 물어보고 그 날 기록을 대신한다 (하루에 기록 하나)
+  const gone=st.edit&&!(old&&old.date===st.date)?entries.filter(x=>x.date===st.date&&x.id!==id):[],goneIds=new Set(gone.map(x=>x.id));
+  const d=parse(st.date),day=`${d.getMonth()+1}/${d.getDate()}`;
+  if(gone.length&&!confirm(`${day}에 이미 ${fmt(sum(gone))}시간 기록이 있어요.
+그 기록을 지우고 이 기록으로 바꿀까요?`))return;
   st.stamp=ent.id;
-  if(await save(ent)){resetForm();if(old)toast(`${fmt(old.hours)}시간 → ${fmt(v)}시간으로 바꿨어요`,()=>save(old));else toast(`${fmt(v)}시간 입력했어요`)}
+  if(await mutate(l=>l.filter(x=>x.id!==id&&!goneIds.has(x.id)).concat(ent))){resetForm();if(gone.length)toast(`${day} 기록을 ${fmt(v)}시간으로 바꿨어요`,()=>mutate(l=>l.filter(x=>x.id!==id&&!goneIds.has(x.id)).concat(old||[],gone)));else if(old)toast(`${fmt(old.hours)}시간 → ${fmt(v)}시간으로 바꿨어요`,()=>save(old));else toast(`${fmt(v)}시간 입력했어요`)}
   render();
 });
 $('#cancel').addEventListener('click',()=>{resetForm();renderInput()});
