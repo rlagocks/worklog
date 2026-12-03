@@ -247,12 +247,15 @@ function render(){
   if(st.view==='input')renderInput();else if(st.view==='month')renderMonth();else renderYear();
 }
 
+function applyView(v){
+  st.view=v;
+  ['input','month','year'].forEach(x=>{$('#v-'+x).hidden=x!==v});
+  document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  render();window.scrollTo(0,0);
+}
 function route(){
   const h=location.hash.slice(1);
-  st.view=['input','month','year'].includes(h)?h:'input';
-  ['input','month','year'].forEach(v=>{$('#v-'+v).hidden=v!==st.view});
-  document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===st.view));
-  render();window.scrollTo(0,0);
+  applyView(['input','month','year'].includes(h)?h:'input');
 }
 
 $('#seg').innerHTML=TYPES.map(t=>`<label><input type="radio" name="type" value="${t}"><span>${t}</span></label>`).join('');
@@ -315,7 +318,7 @@ $('#copy').addEventListener('click',async()=>{
 });
 
 window.addEventListener('hashchange',route);
-entries=lsLoad();note('이 기기에만 저장됨');route();
+entries=lsLoad();note('이 기기에만 저장됨');applyView('input');
 }
 </script>
 </body>
