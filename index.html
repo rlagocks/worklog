@@ -57,8 +57,9 @@ button{cursor:pointer;border:0;background:none}
 #cancel{display:block;margin:10px auto 0;color:var(--mut);font-size:14px;min-height:44px;text-decoration:underline}
 .card{border-top:2px solid var(--ink);margin-top:30px}
 .ch{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;font-weight:700}
-.ent{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ent{display:grid;grid-template-columns:minmax(4.2em,auto) minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .ent .h{font-weight:700;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ent .h.sat{color:#2f6fdb}.ent .h.sun{color:var(--accd)}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--card);white-space:nowrap}
 .tag.t0{background:var(--acc);color:var(--on)}.tag.t1{background:var(--ink);color:var(--bg)}
 .memo{font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:6px}
@@ -74,9 +75,6 @@ button{cursor:pointer;border:0;background:none}
 .tot .v small{font-size:18px;color:var(--mut);font-weight:500;margin-left:4px}
 .brk{display:flex;gap:12px;flex-wrap:wrap;font-size:14px}
 .brk div{white-space:nowrap}
-.day{display:flex;justify-content:space-between;padding:14px 0 2px;font-weight:700;border-bottom:1px solid var(--line)}
-.day span{font-weight:500;color:var(--mut);font-size:14px}
-.day.sat .d{color:#2f6fdb}.day.sun .d{color:var(--accd)}
 .mrow{display:grid;grid-template-columns:3.2em minmax(0,1fr) 5.6em;gap:10px;align-items:center;width:100%;min-height:48px;padding:6px 0;border-bottom:1px solid var(--line);text-align:left}
 .mrow .bar{height:14px;border-radius:4px;background:var(--card);overflow:hidden}
 .mrow .bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
@@ -159,7 +157,7 @@ button{cursor:pointer;border:0;background:none}
 {
 const $=s=>document.querySelector(s);
 const TYPES=['잔업','특근','기타'];
-const CHIPS=[0.5,1,1.5,2,3,4,8];
+const CHIPS=[0.5,1,1.5,2,2.5,3,3.5,4,5,6,7,8];
 const WD='일월화수목금토';
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -190,10 +188,11 @@ const byType=a=>{const o={};a.forEach(e=>{o[e.type]=(o[e.type]||0)+(+e.hours||0)
 const brk=o=>Object.keys(o).sort((a,b)=>TYPES.indexOf(a)-TYPES.indexOf(b)).map(k=>`<div><span class="${tagCls(k)}">${esc(k)}</span> <b class="num">${fmt(o[k])}</b></div>`).join('');
 
 function entRow(e,showDate){
-  const d=parse(e.date);
-  const left=showDate?`${d.getMonth()+1}/${d.getDate()}`:`${fmt(e.hours)}h`;
+  const d=parse(e.date),w=d.getDay();
+  const left=showDate?`${d.getMonth()+1}/${d.getDate()}(${WD[w]})`:`${fmt(e.hours)}h`;
+  const hCls='h'+(showDate&&w===6?' sat':showDate&&w===0?' sun':'');
   return `<div class="ent${st.stamp===e.id?' stamp':''}">
-    <div class="h">${showDate?esc(left):esc(left)}</div>
+    <div class="${hCls}">${esc(left)}</div>
     <div style="display:flex;align-items:center;min-width:0">${showDate?`<b class="num" style="margin-right:8px;white-space:nowrap">${esc(fmt(e.hours))}h</b>`:''}<span class="${tagCls(e.type)}">${esc(e.type)}</span><span class="memo">${esc(e.memo||'')}</span></div>
     <div class="act"><button type="button" data-edit="${esc(e.id)}">수정</button><button type="button" data-del="${esc(e.id)}">삭제</button></div>
   </div>`;
@@ -222,12 +221,7 @@ function renderMonth(){
   $('#mTitle').textContent=`${st.mY}년 ${st.mM}월`;
   $('#mTot').innerHTML=`${fmt(sum(list))}<small>시간</small>`;
   $('#mBrk').innerHTML=brk(byType(list));
-  if(!list.length){$('#mList').innerHTML='<div class="empty">이 달 기록이 없어요</div>';return}
-  const groups={};list.forEach(e=>(groups[e.date]=groups[e.date]||[]).push(e));
-  $('#mList').innerHTML=Object.keys(groups).map(k=>{
-    const d=parse(k),w=d.getDay(),g=groups[k];
-    return `<div class="day${w===6?' sat':w===0?' sun':''}"><div class="d num">${d.getMonth()+1}/${d.getDate()} (${WD[w]})</div><span class="num">${fmt(sum(g))}시간</span></div>`+g.map(e=>entRow(e,false)).join('');
-  }).join('');
+  $('#mList').innerHTML=list.length?list.map(e=>entRow(e,true)).join(''):'<div class="empty">이 달 기록이 없어요</div>';
 }
 
 function renderYear(){
@@ -278,8 +272,12 @@ $('#f').addEventListener('submit',async e=>{
   const v=parseFloat($('#hours').value);
   if(!(v>0&&v<=24)){toast('작업시간은 0.5 ~ 24 사이로 입력하세요');return}
   st.hours=v;
-  const ent={id:st.edit||('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),date:st.date,hours:v,type:st.type,memo:$('#memo').value.trim(),ts:st.editTs||Date.now()};
-  const wasEdit=!!st.edit;
+  // 같은 날짜에 이미 기록이 있으면(수정 모드가 아니어도) 새로 추가하지 않고 그 기록을 덮어쓴다
+  const dup=st.edit?null:entries.find(x=>x.date===st.date);
+  const id=st.edit||(dup?dup.id:('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)));
+  const ts=st.editTs||(dup?dup.ts:Date.now());
+  const ent={id,date:st.date,hours:v,type:st.type,memo:$('#memo').value.trim(),ts};
+  const wasEdit=!!st.edit||!!dup;
   st.stamp=ent.id;resetForm();
   if(await save(ent)){toast(wasEdit?'수정했어요':`${fmt(v)}시간 입력했어요`)}
   renderInput();
