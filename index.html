@@ -405,6 +405,7 @@ async function cloudInit(){
 $('#gateForm').addEventListener('submit',async ev=>{
   ev.preventDefault();$('#gErr').textContent='';
   const id=$('#gId').value.trim().toLowerCase(),pw=$('#gPw').value;
+  if(!configured){$('#gErr').textContent='아직 로그인 서버 설정이 끝나지 않았어요. 관리자에게 문의해 주세요.';return}
   if(!auth){$('#gErr').textContent='아직 서버에 연결 중이에요. 잠시만 기다려 주세요.';return}
   if(!id){$('#gErr').textContent='아이디를 적어 주세요.';return $('#gId').focus()}
   if(!ID_RE.test(id)){$('#gErr').textContent=signup?'아이디는 영문 소문자·숫자·밑줄(_)로 4~20자로 정해 주세요.':'아이디나 비밀번호가 맞지 않아요.';return $('#gId').focus()}
@@ -417,11 +418,11 @@ $('#gateForm').addEventListener('submit',async ev=>{
 });
 $('#logoutBtn').addEventListener('click',async()=>{try{await F.signOut(auth)}catch(e){}});
 
+route();
 if(configured){
-  route();
   cloudInit().catch(()=>{note('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.')});
 }else{
-  st.authed=true;entries=lsLoad();note('이 기기에만 저장됨');route();
+  note('로그인 서버가 아직 설정되지 않았어요');
 }
 }
 </script>
