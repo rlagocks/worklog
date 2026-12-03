@@ -97,7 +97,7 @@ button{cursor:pointer;border:0;background:none}
 @keyframes st{from{background:color-mix(in srgb,var(--acc) 22%,transparent)}to{background:transparent}}
 @media(prefers-reduced-motion:reduce){.stamp{animation:none}#toast{transition:none}}
 #gErr{color:var(--accd);min-height:1.4em;font-size:14px}
-#gSwitch{display:block;margin:16px auto 0;color:var(--mut);font-size:14px;min-height:44px;text-decoration:underline}
+#gSwitch,#gGuest{display:block;margin:16px auto 0;color:var(--mut);font-size:14px;min-height:44px;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -119,6 +119,7 @@ button{cursor:pointer;border:0;background:none}
     <button class="go" type="submit" id="gSubmit">로그인</button>
   </form>
   <button type="button" id="gSwitch">처음이신가요? 회원가입 →</button>
+  <button type="button" id="gGuest">로그인 없이 계속하기 (이 기기에만 저장)</button>
 </section>
 
 <section id="v-input" hidden>
@@ -396,11 +397,18 @@ async function cloudInit(){
   auth=F.getAuth(app);
   try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.getFirestore(app)}
   F.onAuthStateChanged(auth,u=>{
-    if(u){st.authed=true;$('#logoutBtn').hidden=false;startCloud(u)}
+    if(u){st.authed=true;$('#logoutBtn').hidden=false;$('#logoutBtn').textContent='로그아웃';startCloud(u)}
     else{st.authed=false;$('#logoutBtn').hidden=true;stopCloud();entries=[];note('')}
     route();
   });
 }
+
+$('#gGuest').addEventListener('click',()=>{
+  stopCloud();
+  st.authed=true;$('#logoutBtn').hidden=false;$('#logoutBtn').textContent='로그인';
+  entries=lsLoad();note('이 기기에만 저장됨');
+  route();
+});
 
 $('#gateForm').addEventListener('submit',async ev=>{
   ev.preventDefault();$('#gErr').textContent='';
@@ -416,7 +424,10 @@ $('#gateForm').addEventListener('submit',async ev=>{
   catch(e){$('#gErr').textContent=authMsg(e.code)}
   $('#gSubmit').disabled=false;
 });
-$('#logoutBtn').addEventListener('click',async()=>{try{await F.signOut(auth)}catch(e){}});
+$('#logoutBtn').addEventListener('click',async()=>{
+  if(col&&auth){try{await F.signOut(auth)}catch(e){}}
+  else{st.authed=false;note('');route()}
+});
 
 route();
 if(configured){
