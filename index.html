@@ -73,7 +73,7 @@ button{cursor:pointer;border:0;background:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}
 .chips button{min-width:48px;height:36px;padding:0 10px;border-radius:18px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-variant-numeric:tabular-nums}
 .chips button.on{border-color:var(--acc);color:var(--accd);font-weight:700}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .seg label{position:relative}
 .seg input{position:absolute;opacity:0;inset:0}
 .seg span{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:12px;border:1px solid var(--line);font-weight:500}
@@ -96,7 +96,15 @@ button{cursor:pointer;border:0;background:none}
 .memo{font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:6px}
 .act{display:flex;gap:2px}
 .act button{min-width:44px;height:40px;font-size:13px;color:var(--mut);border-radius:8px}
-.act button.arm{background:var(--acc);color:var(--on);font-weight:700}
+.calbox{margin-top:14px;background:var(--card);border-radius:14px;padding:12px}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calhead .sq{width:36px;height:36px;font-size:16px}
+.calwd,.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.calwd span{font-size:12px;color:var(--mut);padding:2px 0}
+.calgrid button{aspect-ratio:1;border-radius:10px;font-size:14px;font-variant-numeric:tabular-nums}
+.calgrid button.sat{color:#2f6fdb}.calgrid button.sun{color:var(--accd)}
+.calgrid button.on{background:var(--acc);color:var(--on);font-weight:700}
+.calgrid button.cur{outline:2px solid var(--ink);outline-offset:-2px}
 .empty{padding:28px 0;text-align:center;color:var(--mut);font-size:15px}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 14px}
 .nav h2{margin:0;text-align:center;flex:1;font-size:28px}
@@ -252,6 +260,15 @@ dialog h3{margin:0 0 6px;font-size:18px}#askB{white-space:pre-line;color:var(--i
 
     <div class="lab">작업내용</div>
     <div class="seg" id="seg"></div>
+    <div class="calbox" id="calBox" hidden>
+      <div class="calhead">
+        <button type="button" class="sq" id="calPrev" aria-label="이전 달">‹</button>
+        <b id="calTitle" class="num"></b>
+        <button type="button" class="sq" id="calNext" aria-label="다음 달">›</button>
+      </div>
+      <div class="calwd" id="calWd"></div>
+      <div class="calgrid" id="calGrid"></div>
+    </div>
     <input id="memo" class="field" maxlength="60" placeholder="메모 (선택) — 예: 라인 정비">
 
     <button class="go" id="go" type="submit">입력</button>
@@ -327,7 +344,7 @@ dialog h3{margin:0 0 6px;font-size:18px}#askB{white-space:pre-line;color:var(--i
 <script>
 {
 const $=s=>document.querySelector(s);
-const TYPES=['잔업','특근','기타'];
+const TYPES=['잔업','특근','연차','조퇴'];
 const CHIPS=[0.5,1,1.5,2,2.5,3,3.5,4,5,6,7,8];
 const WD='일월화수목금토';
 const pad=n=>String(n).padStart(2,'0');
@@ -408,6 +425,29 @@ function renderInput(){
   $('#dayHead').textContent=`${d.getMonth()+1}/${d.getDate()} 기록`;
   $('#daySum').textContent=list.length?`합계 ${fmt(sum(list))}시간`:'';
   $('#dayList').innerHTML=list.length?list.map(e=>entRow(e,false)).join(''):'<div class="empty">아직 이 날 기록이 없어요</div>';
+  syncCalBox();
+}
+
+function calDraw(){
+  const first=new Date(st.calY,st.calM-1,1),startW=first.getDay(),days=new Date(st.calY,st.calM,0).getDate();
+  const key=`${st.calY}-${pad(st.calM)}`;
+  const marks=new Set(entries.filter(e=>e.type==='연차'&&e.date.startsWith(key)).map(e=>+e.date.slice(8,10)));
+  $('#calTitle').textContent=`${st.calY}년 ${st.calM}월`;
+  let cells='';
+  for(let i=0;i<startW;i++)cells+='<span></span>';
+  for(let d=1;d<=days;d++){
+    const w=new Date(st.calY,st.calM-1,d).getDay(),dateStr=`${key}-${pad(d)}`;
+    const cls=[marks.has(d)?'on':'',w===0?'sun':w===6?'sat':'',dateStr===st.date?'cur':''].filter(Boolean).join(' ');
+    cells+=`<button type="button" class="${cls}" data-d="${d}">${d}</button>`;
+  }
+  $('#calGrid').innerHTML=cells;
+}
+function syncCalBox(){
+  if(st.type!=='연차'){$('#calBox').hidden=true;return}
+  const wasHidden=$('#calBox').hidden;
+  $('#calBox').hidden=false;
+  if(wasHidden){const d=parse(st.date);st.calY=d.getFullYear();st.calM=d.getMonth()+1}
+  calDraw();
 }
 
 function renderMonth(){
@@ -451,7 +491,7 @@ function renderCal(td){const first=new Date(cgY,cgM,1),start=new Date(cgY,cgM,1-
   $('#hmMonth').textContent=`${cgM+1}월${hf?' '+hf:''}: ${fmt(tot)}시간`;
   for(const b of document.querySelectorAll('#hmF button')){b.classList.toggle('on',b.dataset.f===hf);b.setAttribute('aria-pressed',b.dataset.f===hf)}}
 const goDay=k=>{const x=entries.find(e=>e.date===k);resetForm();st.date=k;
-  if(x){st.edit=x.id;st.editTs=x.ts||Date.now();st.hours=+x.hours;st.type=TYPES.includes(x.type)?x.type:'기타';$('#memo').value=x.memo||''}
+  if(x){st.edit=x.id;st.editTs=x.ts||Date.now();st.hours=+x.hours;st.type=TYPES.includes(x.type)?x.type:(x.type||TYPES[0]);$('#memo').value=x.memo||''}
   location.hash='input'};
 $('#cg').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b)goDay(b.dataset.day)});
 $('#hmF').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){hf=b.dataset.f;renderCal(ymd(new Date()))}});
@@ -486,6 +526,7 @@ function route(){
 }
 
 $('#seg').innerHTML=TYPES.map(t=>`<label><input type="radio" name="type" value="${t}"><span>${t}</span></label>`).join('');
+$('#calWd').innerHTML=[...WD].map(c=>`<span>${c}</span>`).join('');
 
 const shiftDay=n=>{const d=parse(st.date);d.setDate(d.getDate()+n);st.date=ymd(d);renderInput()};
 $('#dPrev').addEventListener('click',()=>shiftDay(-1));
@@ -497,7 +538,14 @@ $('#hPlus').addEventListener('click',()=>setH(st.hours+0.5));
 $('#hours').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(v>0&&v<=24){st.hours=v;document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',+b.dataset.h===v))}});
 $('#hours').addEventListener('blur',()=>{$('#hours').value=fmt(st.hours)});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)setH(+b.dataset.h)});
-$('#seg').addEventListener('change',e=>{st.type=e.target.value});
+$('#seg').addEventListener('change',e=>{st.type=e.target.value;syncCalBox()});
+$('#calPrev').addEventListener('click',()=>{st.calM--;if(st.calM<1){st.calM=12;st.calY--}calDraw()});
+$('#calNext').addEventListener('click',()=>{st.calM++;if(st.calM>12){st.calM=1;st.calY++}calDraw()});
+$('#calGrid').addEventListener('click',e=>{
+  const b=e.target.closest('[data-d]');if(!b)return;
+  st.date=`${st.calY}-${pad(st.calM)}-${pad(+b.dataset.d)}`;
+  renderInput();
+});
 
 const resetForm=()=>{st.edit=null;st.editTs=0;$('#memo').value=''};
 $('#f').addEventListener('submit',async e=>{
@@ -524,19 +572,19 @@ $('#f').addEventListener('submit',async e=>{
 });
 $('#cancel').addEventListener('click',()=>{resetForm();renderInput()});
 
-let armT;
 document.addEventListener('click',e=>{
   const ed=e.target.closest('[data-edit]');
   if(ed){const x=entries.find(z=>z.id===ed.dataset.edit);if(!x)return;
-    st.edit=x.id;st.editTs=x.ts||Date.now();st.date=x.date;st.hours=+x.hours;st.type=TYPES.includes(x.type)?x.type:'기타';$('#memo').value=x.memo||'';
+    st.edit=x.id;st.editTs=x.ts||Date.now();st.date=x.date;st.hours=+x.hours;st.type=TYPES.includes(x.type)?x.type:(x.type||TYPES[0]);$('#memo').value=x.memo||'';
     if(location.hash!=='#input')location.hash='input';else renderInput();
     window.scrollTo(0,0);return}
   const del=e.target.closest('[data-del]');
   if(del){
-    if(del.classList.contains('arm')){clearTimeout(armT);if(st.edit===del.dataset.del)resetForm();const gone=entries.find(x=>x.id===del.dataset.del);removeE(del.dataset.del).then(ok=>{if(ok&&gone)toast('삭제했어요',()=>save(gone))});return}
-    document.querySelectorAll('.arm').forEach(b=>{b.classList.remove('arm');b.textContent='삭제'});
-    del.classList.add('arm');del.textContent='확인';
-    armT=setTimeout(()=>{del.classList.remove('arm');del.textContent='삭제'},3000);return}
+    if(st.edit===del.dataset.del)resetForm();
+    removeE(del.dataset.del);
+    toast('삭제했어요');
+    return;
+  }
   const m=e.target.closest('[data-m]');
   if(m){st.mY=st.yY;st.mM=+m.dataset.m;location.hash='month'}
 });
@@ -579,7 +627,7 @@ async function bring(text,bad){
   // 지금 폰에 있는 기록은 그대로 두고, 없는 날짜·기록만 채운다
   const ids=new Set(entries.map(x=>x.id)),dates=new Set(entries.map(x=>x.date)),seen=new Set(),add=[];
   for(const x of list){if(!okEntry(x)||ids.has(x.id)||seen.has(x.id)||dates.has(x.date))continue;seen.add(x.id);
-    add.push({id:x.id,date:x.date,hours:+x.hours,type:TYPES.includes(x.type)?x.type:'기타',memo:String(x.memo||'').slice(0,60),ts:+x.ts||Date.now()})}
+    add.push({id:x.id,date:x.date,hours:+x.hours,type:TYPES.includes(x.type)?x.type:(x.type||TYPES[0]),memo:String(x.memo||'').slice(0,60),ts:+x.ts||Date.now()})}
   if(!add.length){toast('새로 채울 기록이 없어요');return true}
   if(!await mutate(l=>l.concat(add)))return false;
   toast(`기록 ${add.length}개를 불러왔어요`,()=>mutate(l=>l.filter(x=>!seen.has(x.id))));return true}
