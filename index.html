@@ -103,6 +103,24 @@ button{cursor:pointer;border:0;background:none}
 .pgh::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;border-bottom:2px dashed color-mix(in srgb,var(--accd) 35%,transparent)}
 .pgd{font-family:"Gowun Batang",serif;font-size:clamp(104px,34vw,150px);font-weight:700;line-height:1;letter-spacing:-.05em;margin:14px 0 0;font-variant-numeric:tabular-nums}
 .pgd.sat{color:var(--sat)}.pgd.sun{color:var(--sun)}
+/* 홈: 초록 히트맵 달력 (오래 일한 날일수록 진하게) */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:root{--h0:light-dark(#f1f6ea,#1f261b);--h1:light-dark(#e2eed5,#273322);--h2:light-dark(#d2e6bf,#2f4128);--h3:light-dark(#c3deaa,#3a5131);--h4:light-dark(#b0d394,#46633a);--hd:light-dark(#5f7f4a,#a9cf8f)}
+.hmh{display:flex;align-items:center;gap:4px;margin:10px 0 12px}.hmh h2{margin:0 2px;font-size:24px;min-width:2.6em;text-align:center;white-space:nowrap}.hmh .sp{flex:1}
+.tri{width:30px;flex:none;height:44px;font-size:15px;color:var(--ink)}
+.seg3{display:flex;flex:none;background:var(--card);border-radius:22px;padding:4px}.seg3 button{min-height:36px;padding:0 10px;white-space:nowrap;border-radius:18px;font-size:14px;color:var(--mut)}
+.seg3 button.on{background:light-dark(#e6efd9,#2f4128);color:var(--ink);font-weight:700}
+.plus{width:40px;height:44px;flex:none;display:grid;place-items:center;color:var(--mut)}.plus svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.hw,.hg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 -18px}
+.hw span{text-align:center;font-size:14px;font-weight:500;padding:6px 0;border-bottom:1px solid var(--line)}.hw .sa{color:var(--sat)}.hw .su{color:var(--sun)}
+.hg button{position:relative;height:clamp(58px,9.6vh,84px);background:var(--bg);display:flex;flex-direction:column;align-items:stretch;padding:4px 5px;text-align:left;font-variant-numeric:tabular-nums}
+.hg .n{font-size:14px;line-height:1.3;color:var(--ink)}.hg .o .n{color:color-mix(in srgb,var(--mut) 70%,var(--bg))}
+.hg .v{margin:auto auto 6px;font-size:13px;padding:3px 6px;border-radius:5px;background:color-mix(in srgb,#fff 38%,transparent);color:var(--ink);letter-spacing:.02em}
+.hg .l0,.lg .l0{background:var(--h0)}.hg .l1,.lg .l1{background:var(--h1)}.hg .l2,.lg .l2{background:var(--h2)}.hg .l3,.lg .l3{background:var(--h3)}.hg .l4,.lg .l4{background:var(--h4)}
+.hg .td{box-shadow:inset 0 0 0 2px var(--hd)}.hg .td .n{align-self:flex-start;background:var(--hd);color:var(--bg);border-radius:4px;padding:0 4px;font-weight:700}
+.hf{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px}
+.lg{display:flex}.lg i{font-style:normal;font-size:11px;padding:3px 5px;color:var(--ink)}
+#hmMonth{font-size:13px;color:var(--mut)}
 .pgb{display:flex;align-items:center;justify-content:center;gap:16px;padding:4px 16px 12px}
 #v-home .pgd{font-size:clamp(60px,19vw,84px);margin:0}
 #hmToday{font-size:21px;margin:0;line-height:1.25;text-align:left}
@@ -177,21 +195,16 @@ dialog h3{margin:0 0 6px;font-size:18px}dialog p{margin:0 0 12px;font-size:14px;
 <header><h1><b></b>작업시간 기록</h1><div id="note">불러오는 중…</div></header>
 <main>
 <section id="v-home" hidden>
-  <div class="tear" id="hmPage">
-    <div class="rings" aria-hidden="true"><i></i><i></i></div>
-    <div class="pgh"><span id="hmDate"></span><span id="hmWd"></span></div>
-    <div class="pgb"><div class="pgd" id="hmDay" aria-hidden="true"></div><h2 id="hmToday"></h2></div>
+  <div class="hmh">
+    <button type="button" class="tri" id="cgPrev" aria-label="이전 달">◀</button><h2 id="cgTitle"></h2><button type="button" class="tri" id="cgNext" aria-label="다음 달">▶</button>
+    <span class="sp"></span>
+    <div class="seg3" id="hmF" role="group" aria-label="종류"><button type="button" data-f="">전체</button><button type="button" data-f="잔업">잔업</button><button type="button" data-f="특근">특근</button></div>
+    <button type="button" class="plus" id="hmGo" aria-label="오늘 작업 입력"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v8M8 12h8"/></svg></button>
   </div>
-  <button class="go" id="hmGo" type="button"></button>
-  <div class="mcal">
-    <div class="nav"><button type="button" id="cgPrev" aria-label="이전 달">‹</button><h3 id="cgTitle"></h3><button type="button" id="cgNext" aria-label="다음 달">›</button></div>
-    <div class="cg" id="cg"></div>
-    <div class="cgk"><span><i></i>기록 있음</span><span><i class="f"></i>8시간 이상</span></div>
-  </div>
-  <div class="two">
-    <button type="button" class="mini" id="hmMonth"></button>
-    <button type="button" class="mini" id="hmYear"></button>
-  </div>
+  <div class="hw"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sa">토</span><span class="su">일</span></div>
+  <div class="hg" id="cg"></div>
+  <div class="hf"><div class="lg"><i class="l0">0+</i><i class="l1">4+</i><i class="l2">7+</i><i class="l3">10+</i><i class="l4">12+</i></div><span id="hmMonth" class="num"></span></div>
+  <p id="hmToday" class="sr"></p><p id="hmYear" class="sr"></p>
 </section>
 
 <section id="v-input" hidden>
@@ -388,28 +401,27 @@ function renderYear(){
 
 function renderHome(){
   const n=new Date(),td=ymd(n),tl=entries.filter(e=>e.date===td),mk=td.slice(0,7),ml=entries.filter(e=>e.date.startsWith(mk)),yl=entries.filter(e=>e.date.startsWith(td.slice(0,5)));
-  $('#hmDate').textContent=`${n.getFullYear()}년 ${n.getMonth()+1}월`;$('#hmWd').textContent=`${WD[n.getDay()]}요일`;
-  const dd=$('#hmDay');dd.textContent=n.getDate();dd.className='pgd'+(n.getDay()===0?' sun':n.getDay()===6?' sat':'');
-  $('#hmPage').setAttribute('aria-label',`${n.getFullYear()}년 ${n.getMonth()+1}월 ${n.getDate()}일 ${WD[n.getDay()]}요일`);
   renderCal(td);
   $('#hmToday').textContent=tl.length?`오늘 ${fmt(sum(tl))}시간`:'오늘 기록 없음';
-  $('#hmGo').textContent=tl.length?'오늘 작업 고치기':'오늘 작업 입력';
-  const days=l=>new Set(l.map(e=>e.date)).size;
-  $('#hmMonth').innerHTML=`<div class="k">${n.getMonth()+1}월 합계</div><div class="v num">${fmt(sum(ml))}시간</div><div class="s">${days(ml)}일</div>`;
-  $('#hmYear').innerHTML=`<div class="k">${n.getFullYear()}년 합계</div><div class="v num">${fmt(sum(yl))}시간</div><div class="s">${days(yl)}일</div>`;
+  $('#hmYear').textContent=`${n.getFullYear()}년 ${fmt(sum(yl))}시간`;
 }
-// 이번 달 달력: 날짜마다 그날 시간, 누르면 그날 입력·수정
-let cgY=now.getFullYear(),cgM=now.getMonth();
-function renderCal(td){const first=new Date(cgY,cgM,1).getDay(),n=new Date(cgY,cgM+1,0).getDate(),by={};
-  for(const e of entries)if(e.date.startsWith(`${cgY}-${pad(cgM+1)}-`))by[e.date]=(by[e.date]||0)+(+e.hours||0);
-  let g=[...WD].map(w=>`<span class="w">${w}</span>`).join('')+'<span></span>'.repeat(first);
-  for(let d=1;d<=n;d++){const k=`${cgY}-${pad(cgM+1)}-${pad(d)}`,h=by[k],w=(first+d-1)%7;
-    g+=`<button type="button" data-day="${k}" class="${h?(h>=8?'full ':'has '):''}${w===0?'sun ':w===6?'sat ':''}${k===td?'today ':''}${k>td?'fut':''}" aria-label="${cgM+1}월 ${d}일${h?' '+fmt(h)+'시간':' 기록 없음'}"><span>${d}</span>${h?`<b>${fmt(h)}</b>`:''}</button>`}
-  $('#cg').innerHTML=g;$('#cgTitle').textContent=`${cgY}년 ${cgM+1}월`}
+// 이번 달 히트맵 달력: 월요일부터 6주, 칸마다 그날 시간(시:분), 오래 일할수록 진한 초록. 누르면 그날 입력·수정
+let cgY=now.getFullYear(),cgM=now.getMonth(),hf='';
+const hm=h=>{const m=Math.round(h*60);return pad(Math.floor(m/60))+':'+pad(m%60)};
+const lvl=h=>h>=12?4:h>=10?3:h>=7?2:h>=4?1:0;
+function renderCal(td){const first=new Date(cgY,cgM,1),start=new Date(cgY,cgM,1-(first.getDay()+6)%7),by={};
+  for(const e of entries)if(!hf||e.type===hf)by[e.date]=(by[e.date]||0)+(+e.hours||0);
+  let g='',tot=0;
+  for(let i=0;i<42;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),h=by[k],o=d.getMonth()!==cgM;if(!o&&h)tot+=h;
+    g+=`<button type="button" data-day="${k}" class="${h?'l'+lvl(h)+' ':''}${o?'o ':''}${k===td?'td':''}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 ${h?fmt(h)+'시간':'기록 없음'}"><span class="n">${d.getDate()}</span>${h?`<span class="v">${hm(h)}</span>`:''}</button>`}
+  $('#cg').innerHTML=g;$('#cgTitle').textContent=cgY===now.getFullYear()?`${cgM+1}월`:`${String(cgY).slice(2)}년 ${cgM+1}월`;
+  $('#hmMonth').textContent=`${cgM+1}월${hf?' '+hf:''}: ${fmt(tot)}시간`;
+  for(const b of document.querySelectorAll('#hmF button')){b.classList.toggle('on',b.dataset.f===hf);b.setAttribute('aria-pressed',b.dataset.f===hf)}}
 const goDay=k=>{const x=entries.find(e=>e.date===k);resetForm();st.date=k;
   if(x){st.edit=x.id;st.editTs=x.ts||Date.now();st.hours=+x.hours;st.type=TYPES.includes(x.type)?x.type:'기타';$('#memo').value=x.memo||''}
   location.hash='input'};
 $('#cg').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b)goDay(b.dataset.day)});
+$('#hmF').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){hf=b.dataset.f;renderCal(ymd(new Date()))}});
 const cgShift=k=>{const d=new Date(cgY,cgM+k,1);cgY=d.getFullYear();cgM=d.getMonth();renderCal(ymd(new Date()))};
 $('#cgPrev').addEventListener('click',()=>cgShift(-1));$('#cgNext').addEventListener('click',()=>cgShift(1));
 let keepOk=false;
@@ -507,8 +519,6 @@ $('#copy').addEventListener('click',async()=>{
 
 // ===== 홈 =====
 $('#hmGo').addEventListener('click',()=>goDay(ymd(new Date())));
-$('#hmMonth').addEventListener('click',()=>{const n=new Date();st.mY=n.getFullYear();st.mM=n.getMonth()+1;location.hash='month'});
-$('#hmYear').addEventListener('click',()=>{st.yY=new Date().getFullYear();location.hash='year'});
 
 // ===== 백업 파일 저장 / 불러오기 =====
 const markBackup=()=>{try{localStorage.setItem(LS_BK,JSON.stringify({at:Date.now()}))}catch(e){}renderSafe()};
