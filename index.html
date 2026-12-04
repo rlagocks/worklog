@@ -13,7 +13,6 @@ const PREF_FONTS={plex:['IBM Plex Sans KR',''],gowun:['Gowun Dodum','Gowun+Dodum
 function applyPrefs(p){const r=document.documentElement;p=p||{};
   r.dataset.season=["winter","winter","spring","spring","spring","summer","summer","summer","autumn","autumn","autumn","winter"][new Date().getMonth()];
   if(p.acc&&p.acc!=='auto'){r.dataset.acc='1';r.style.setProperty('--pa',p.acc)}else{delete r.dataset.acc;r.style.removeProperty('--pa')}
-  if(p.heat&&p.heat!=='green'){r.dataset.heat='1';r.style.setProperty('--hp',p.heat)}else{delete r.dataset.heat;r.style.removeProperty('--hp')}
   const fo=PREF_FONTS[p.font]||PREF_FONTS.plex;r.style.setProperty('--font',fo[0]?'"'+fo[0]+'",system-ui,sans-serif':'system-ui,sans-serif');
   if(fo[1]&&!document.getElementById('pf-'+p.font)){const l=document.createElement('link');l.id='pf-'+p.font;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+fo[1]+'&display=swap';document.head.append(l)}
   r.style.setProperty('--zoom',p.size||1);
@@ -33,7 +32,6 @@ try{applyPrefs(JSON.parse(localStorage.getItem('worklog.prefs')))}catch(e){apply
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 :root[data-acc]{--acc:light-dark(var(--pa),color-mix(in srgb,var(--pa) 62%,#fff));--accd:light-dark(color-mix(in srgb,var(--pa) 82%,#000),color-mix(in srgb,var(--pa) 45%,#fff));--tint:light-dark(color-mix(in srgb,var(--pa) 14%,#fff),color-mix(in srgb,var(--pa) 24%,#1a1918))}
-:root[data-heat]{--h0:color-mix(in srgb,var(--hp) 10%,var(--bg));--h1:color-mix(in srgb,var(--hp) 22%,var(--bg));--h2:color-mix(in srgb,var(--hp) 36%,var(--bg));--h3:color-mix(in srgb,var(--hp) 52%,var(--bg));--h4:color-mix(in srgb,var(--hp) 70%,var(--bg));--hd:light-dark(color-mix(in srgb,var(--hp) 80%,#000),color-mix(in srgb,var(--hp) 55%,#fff))}
 body{zoom:var(--zoom,1)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font,"IBM Plex Sans KR",system-ui,sans-serif);overflow-x:clip;-webkit-tap-highlight-color:transparent}
 .num{font-variant-numeric:tabular-nums}
@@ -129,7 +127,7 @@ button{cursor:pointer;border:0;background:none}
 .pgd.sat{color:var(--sat)}.pgd.sun{color:var(--sun)}
 /* 홈: 초록 히트맵 달력 (오래 일한 날일수록 진하게) */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-:root{--h0:light-dark(#f1f6ea,#1f261b);--h1:light-dark(#e2eed5,#273322);--h2:light-dark(#d2e6bf,#2f4128);--h3:light-dark(#c3deaa,#3a5131);--h4:light-dark(#b0d394,#46633a);--hd:light-dark(#5f7f4a,#a9cf8f)}
+:root{--h0:color-mix(in srgb,var(--acc) 9%,var(--bg));--h1:color-mix(in srgb,var(--acc) 20%,var(--bg));--h2:color-mix(in srgb,var(--acc) 34%,var(--bg));--h3:color-mix(in srgb,var(--acc) 50%,var(--bg));--h4:color-mix(in srgb,var(--acc) 68%,var(--bg));--hd:var(--accd)}
 .hmh{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:10px 0 12px}.hmh h2{margin:0 2px;font-size:24px;min-width:2.6em;text-align:center;white-space:nowrap}.hmh .sp{flex:1}
 .tri{width:30px;flex:none;height:44px;font-size:15px;color:var(--ink)}
 .seg3{display:flex;flex:none;background:var(--card);border-radius:22px;padding:4px}.seg3 button{min-height:36px;padding:0 10px;white-space:nowrap;border-radius:18px;font-size:14px;color:var(--mut)}
@@ -318,8 +316,7 @@ dialog h3{margin:0 0 6px;font-size:18px}dialog p{margin:0 0 12px;font-size:14px;
 <button type="button" id="auClose">닫기</button></form></dialog>
 <dialog id="cfDlg"><h3 id="cfT"></h3><p>하루에 기록은 하나만 둘 수 있어요. 남길 기록을 골라 주세요. 고르지 않은 기록은 "며칠 전 기록으로 되돌리기"에 보관돼요.</p><div class="snaps" id="cfList"></div><div class="btns"><button type="button" class="wide" id="cfLater">나중에 고르기</button></div></dialog>
 <dialog id="setDlg" aria-labelledby="setT"><h3 id="setT">화면 설정</h3><p>이 폰에만 저장돼요. 누르면 바로 바뀌어요.</p>
-<h4>테마 색</h4><div class="sws" id="sAcc"></div>
-<h4>달력 색</h4><div class="sws" id="sHeat"></div>
+<h4>색 (홈 달력과 모든 화면)</h4><div class="sws" id="sAcc"></div>
 <h4>글꼴</h4><div class="opts" id="sFont"></div>
 <h4>글자 크기</h4><div class="opts" id="sSize"></div>
 <h4>화면 모드</h4><div class="opts" id="sMode"></div>
@@ -726,14 +723,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){kick(0);a
 // ===== 화면 설정 =====
 let prefs=(()=>{try{return JSON.parse(localStorage.getItem('worklog.prefs'))||{}}catch(e){return{}}})();
 const ACCS=[['auto','계절'],['#56709a','쪽빛'],['#a85a71','사쿠라'],['#3f7a6e','옥빛'],['#a35f3b','낙엽'],['#5f8a4a','초록'],['#ff5a1f','주황'],['#7a5aa0','보라'],['#4a4a4a','먹색']];
-const HEATS=[['green','초록','#7fb860'],['#5b8fd6','파랑'],['#e07a9a','분홍'],['#e8964a','주황'],['#9a7ad0','보라'],['#3fa39a','청록'],['#888888','회색']];
 const FONTS=[['plex','기본'],['gowun','고운돋움'],['nanum','나눔고딕'],['batang','고운바탕'],['jua','주아'],['system','폰 기본']];
 const SIZES=[[0.9,'작게'],[1,'보통'],[1.12,'크게'],[1.25,'아주 크게']],MODES=[['auto','폰 따라'],['light','밝게'],['dark','어둡게']];
 const swatch=(list,key,def)=>{const cur=prefs[key]||def,known=list.some(x=>x[0]===cur);
   return list.map(([v,n,c])=>`<button type="button" class="sw${v==='auto'?' auto':''}" data-k="${key}" data-v="${v}" style="${v==='auto'?'':'background:'+(c||v)}" aria-label="${n}" aria-pressed="${cur===v}" title="${n}">${v==='auto'?'자동':''}</button>`).join('')
     +`<label class="sw cus" title="직접 고르기" aria-pressed="${!known}" style="${known?'':'background:'+cur}"><input type="color" data-k="${key}" value="${/^#[0-9a-f]{6}$/i.test(cur)?cur:'#888888'}" aria-label="직접 고르기"></label>`};
 const opts=(list,key,def)=>list.map(([v,n])=>`<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${String(prefs[key]??def)===String(v)}"${key==='font'?` style="font-family:${(PREF_FONTS[v]||[])[0]?'&quot;'+PREF_FONTS[v][0]+'&quot;,':''}system-ui"`:''}>${n}</button>`).join('');
-function drawSet(){$('#sAcc').innerHTML=swatch(ACCS,'acc','auto');$('#sHeat').innerHTML=swatch(HEATS,'heat','green');$('#sFont').innerHTML=opts(FONTS,'font','plex');$('#sSize').innerHTML=opts(SIZES,'size',1);$('#sMode').innerHTML=opts(MODES,'mode','auto')}
+function drawSet(){$('#sAcc').innerHTML=swatch(ACCS,'acc','auto');$('#sFont').innerHTML=opts(FONTS,'font','plex');$('#sSize').innerHTML=opts(SIZES,'size',1);$('#sMode').innerHTML=opts(MODES,'mode','auto')}
 function setPref(k,v){if(k==='size')v=+v;prefs={...prefs,[k]:v};try{localStorage.setItem('worklog.prefs',JSON.stringify(prefs))}catch(e){}applyPrefs(prefs);drawSet()}
 $('#gear').addEventListener('click',()=>{for(const [k] of FONTS.slice(1,5))applyPrefs({...prefs,font:k});applyPrefs(prefs);drawSet();$('#setDlg').showModal()});
 $('#setDlg').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)setPref(b.dataset.k,b.dataset.v)});
