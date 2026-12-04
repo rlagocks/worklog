@@ -102,6 +102,11 @@ button{cursor:pointer;border:0;background:none}
 .btns label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 .btns input{position:absolute;opacity:0;width:1px;height:1px}
 .btns [hidden]{display:none}
+#kakao{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--card);color:var(--ink);font-size:14px}
+#acct p{margin:4px 0}#acct .btns{margin-bottom:12px}
+.fld{display:block;margin-bottom:10px;font-size:14px;color:var(--mut)}.fld input{display:block;width:100%;height:48px;margin-top:4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:17px}
+#auErr{color:var(--accd);font-weight:700;min-height:1.2em}.snaps small{color:var(--mut)}
+#pasteBox{width:100%;height:120px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:10px;font:13px/1.4 monospace;resize:vertical;margin-bottom:4px}
 dialog{border:0;border-radius:18px;padding:20px;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 dialog h3{margin:0 0 6px;font-size:18px}dialog p{margin:0 0 12px;font-size:14px;color:var(--mut)}
@@ -137,12 +142,16 @@ dialog h3{margin:0 0 6px;font-size:18px}dialog p{margin:0 0 12px;font-size:14px;
   </div>
   <div class="safe">
     <div class="ch" style="padding:0 0 4px"><span>기록 보관</span></div>
+    <div id="acct" hidden></div>
     <p id="sfState"></p>
     <p id="sfBackup"></p>
+    <p id="kakao" hidden>지금 카카오톡 안에서 열려 있어요. 여기 기록은 카톡 안에만 저장되고, 홈 화면 앱과는 따로예요. <b>기록 복사</b>를 눌러 홈 화면 앱으로 옮기세요.</p>
     <div class="btns">
       <button type="button" class="wide hot" id="bkInstall" hidden>홈 화면에 앱으로 설치</button>
       <button type="button" id="bkSave">백업 파일 저장</button>
       <label>백업 불러오기<input type="file" id="bkFile" accept=".json,application/json,text/plain"></label>
+      <button type="button" id="cpOut">기록 복사</button>
+      <button type="button" id="cpIn">붙여넣어 불러오기</button>
       <button type="button" class="wide" id="bkSnap">며칠 전 기록으로 되돌리기</button>
     </div>
   </div>
@@ -203,6 +212,13 @@ dialog h3{margin:0 0 6px;font-size:18px}dialog p{margin:0 0 12px;font-size:14px;
   <a href="#year" data-v="year">연도별</a>
 </div></nav>
 <dialog id="snapDlg"><h3>며칠 전 기록으로 되돌리기</h3><p>하루에 한 번 저절로 남겨 둔 기록이에요. 최근 30일치를 보관해요.</p><div class="snaps" id="snapList"></div><div class="btns"><button type="button" class="wide" id="snapClose">닫기</button></div></dialog>
+<dialog id="pasteDlg"><h3>붙여넣어 불러오기</h3><p>다른 곳에서 <b>기록 복사</b>를 누른 다음, 아래 칸을 길게 눌러 붙여넣으세요. 지금 있는 기록은 바뀌지 않고, 없는 날짜만 채워요.</p><textarea id="pasteBox" aria-label="복사한 기록 붙여넣기" spellcheck="false" autocomplete="off"></textarea><div class="btns"><button type="button" id="pasteCancel">닫기</button><button type="button" class="hot" id="pasteGo">불러오기</button></div></dialog>
+<dialog id="auDlg"><form id="auF" novalidate><h3 id="auT">로그인</h3><p id="auHint"></p>
+<label class="fld">아이디<input id="auId" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="영문 소문자·숫자 4~20자"></label>
+<label class="fld">비밀번호<input id="auPw" type="password" maxlength="64"></label>
+<label class="fld">비밀번호 확인<input id="auPw2" type="password" autocomplete="new-password" maxlength="64"></label>
+<p id="auErr" role="alert"></p><div class="btns"><button type="button" id="auClose">닫기</button><button class="hot" id="auGo">로그인</button></div></form></dialog>
+<dialog id="cfDlg"><h3 id="cfT"></h3><p>하루에 기록은 하나만 둘 수 있어요. 남길 기록을 골라 주세요. 고르지 않은 기록은 "며칠 전 기록으로 되돌리기"에 보관돼요.</p><div class="snaps" id="cfList"></div><div class="btns"><button type="button" class="wide" id="cfLater">나중에 고르기</button></div></dialog>
 <div id="toast" role="status"></div>
 
 <script>
@@ -241,7 +257,8 @@ async function persist(){const json=JSON.stringify(entries);let a=false,b=false;
   try{localStorage.setItem(LS,json);a=true}catch(e){}
   const copy=JSON.parse(json);
   try{await kvPut('entries',copy);b=true;await snapshot(copy)}catch(e){}
-  note(a&&b?'폰에 이중 저장됨':a||b?'폰에 저장됨':'저장 실패');
+  if(!user||!(a||b))note(a&&b?'폰에 이중 저장됨':a||b?'폰에 저장됨':'저장 실패');
+  if(a||b)kick();
   return a||b}
 // 하루에 하나씩 자동 보관(최근 30일치). 빈 기록은 남기지 않는다
 async function snapshot(list){if(!list.length)return;await kvPut('snap:'+ymd(new Date()),list);
@@ -327,6 +344,7 @@ function renderSafe(){
   const d=b&&b.at?Math.floor((Date.now()-b.at)/864e5):null,p=$('#sfBackup');
   p.textContent=d===null?(entries.length?'아직 백업한 적이 없어요. 폰을 잃어버리면 기록도 사라져요.':''):d===0?'오늘 백업했어요':`${d}일 전에 백업했어요${d>=30?' · 다시 백업해 주세요':''}`;
   p.className=entries.length&&(d===null||d>=30)?'warn':'';
+  if(user){p.textContent='로그인해 두면 폰을 바꾸거나 잃어버려도 기록이 남아요';p.className=''}
 }
 
 function render(){
@@ -432,16 +450,32 @@ $('#bkSave').addEventListener('click',async()=>{
   markBackup();toast('백업 파일을 다운로드했어요');
 });
 $('#bkFile').addEventListener('change',async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;
-  let list;try{const j=JSON.parse(await f.text());list=Array.isArray(j)?j:j&&j.app==='worklog'?j.entries:null}catch(err){}
-  if(!Array.isArray(list)){toast('작업시간 백업 파일이 아니에요');return}
+  const f=e.target.files[0];e.target.value='';if(!f)return;bring(await f.text(),'작업시간 백업 파일이 아니에요')});
+// 백업 파일·복사한 글에서 기록을 꺼내 채운다
+async function bring(text,bad){
+  let list;try{const t=String(text).trim(),j=JSON.parse(t.slice(t.indexOf(t.match(/[[{]/)?.[0]??'')));list=Array.isArray(j)?j:j&&j.app==='worklog'?j.entries:null}catch(err){}
+  if(!Array.isArray(list)){toast(bad);return false}
   // 지금 폰에 있는 기록은 그대로 두고, 없는 날짜·기록만 채운다
   const ids=new Set(entries.map(x=>x.id)),dates=new Set(entries.map(x=>x.date)),seen=new Set(),add=[];
   for(const x of list){if(!okEntry(x)||ids.has(x.id)||seen.has(x.id)||dates.has(x.date))continue;seen.add(x.id);
     add.push({id:x.id,date:x.date,hours:+x.hours,type:TYPES.includes(x.type)?x.type:'기타',memo:String(x.memo||'').slice(0,60),ts:+x.ts||Date.now()})}
-  if(!add.length){toast('새로 채울 기록이 없어요');return}
-  if(await mutate(l=>l.concat(add)))toast(`기록 ${add.length}개를 불러왔어요`,()=>mutate(l=>l.filter(x=>!seen.has(x.id))));
+  if(!add.length){toast('새로 채울 기록이 없어요');return true}
+  if(!await mutate(l=>l.concat(add)))return false;
+  toast(`기록 ${add.length}개를 불러왔어요`,()=>mutate(l=>l.filter(x=>!seen.has(x.id))));return true}
+
+// ===== 복사·붙여넣기로 옮기기 (파일 저장이 막힌 카톡 안 브라우저에서도 된다) =====
+$('#cpOut').addEventListener('click',async()=>{
+  if(!entries.length){toast('복사할 기록이 없어요');return}
+  const text=JSON.stringify({app:'worklog',v:1,entries});let ok=false;
+  try{await navigator.clipboard.writeText(text);ok=true}catch(e){}
+  if(!ok){const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.append(t);t.select();t.setSelectionRange(0,text.length);try{ok=document.execCommand('copy')}catch(e){}t.remove()}
+  if(ok)toast(`기록 ${entries.length}개를 복사했어요. 홈 화면 앱에서 "붙여넣어 불러오기"를 누르세요`);else toast('복사가 막혀 있어요. 백업 파일 저장을 써 주세요');
 });
+$('#cpIn').addEventListener('click',()=>{$('#pasteBox').value='';$('#pasteDlg').showModal()});
+$('#pasteCancel').addEventListener('click',()=>$('#pasteDlg').close());
+$('#pasteGo').addEventListener('click',async()=>{const t=$('#pasteBox').value;if(!t.trim()){toast('먼저 칸을 길게 눌러 붙여넣으세요');return}
+  if(await bring(t,'복사한 기록이 아니에요. "기록 복사"를 다시 눌러 주세요'))$('#pasteDlg').close()});
+if(/KAKAOTALK/i.test(navigator.userAgent))$('#kakao').hidden=false;
 
 // ===== 자동 보관본으로 되돌리기 =====
 $('#bkSnap').addEventListener('click',async()=>{let ks=[];try{ks=(await kvKeys()).filter(k=>String(k).startsWith('snap:')).sort().reverse()}catch(e){}
@@ -453,6 +487,106 @@ $('#snapList').addEventListener('click',async e=>{const b=e.target.closest('[dat
   if(await mutate(()=>l.slice()))toast(`${b.dataset.s.slice(5)} 기록으로 되돌렸어요`,()=>mutate(()=>prev))});
 $('#snapClose').addEventListener('click',()=>$('#snapDlg').close());
 
+// ===== 로그인과 인터넷 저장 =====
+// 기록은 늘 폰에 먼저 저장하고, 로그인하면 날짜마다 하나씩 인터넷(users/{uid}/days/{날짜})에 올린다.
+// sy.shadow = 날짜별로 마지막으로 서로 맞춘 내용. 폰 기록이 이것과 다르면 올리고, 인터넷 쪽이 바뀌었으면 받는다.
+// 두 쪽이 다 바뀌었으면 덮어쓰지 않고 어느 쪽을 남길지 묻는다.
+const FCFG={apiKey:'AIzaSyCBWxVh9uBYrPAUQpuIC1sH_JNA81ZYyvs',authDomain:'worklog-5f165.firebaseapp.com',projectId:'worklog-5f165',appId:'1:341329986124:web:10ff1954032e4849b7eae9',messagingSenderId:'341329986124'}; // 공개돼도 되는 웹 설정값. 기록은 firestore.rules 가 지킨다
+const FB='https://www.gstatic.com/firebasejs/12.0.0/',SY='worklog.sync',ID_DOMAIN='@worklog-app.local',ID_RE=/^[a-z0-9_]{4,20}$/;
+const emailToId=em=>String(em||'').replace(ID_DOMAIN,'');
+const same=(a,b)=>!a&&!b||!!a&&!!b&&+a.hours===+b.hours&&a.type===b.type&&(a.memo||'')===(b.memo||'');
+const pick=r=>({rev:r.rev,deleted:!!r.deleted,hours:+r.hours||0,type:r.type||'',memo:r.memo||''});
+const live=r=>r&&!r.deleted?r:null;
+let sy=(()=>{try{return JSON.parse(localStorage.getItem(SY))||{}}catch(e){return{}}})();
+const sySave=()=>{try{localStorage.setItem(SY,JSON.stringify(sy))}catch(e){}};
+let F=null,AU=null,auth=null,fdb=null,user=null,unsub=null,netMsg='',syT,chain=Promise.resolve(),fbTry=null;
+const conf=new Map(); // 날짜 → 인터넷 쪽 기록(없으면 null). 물어봐야 하는 날짜
+const setNet=t=>{netMsg=t;if(user)note(t);renderAcct()};
+const run=fn=>chain=chain.then(fn).catch(e=>{console.warn(e);setNet(e&&e.code==='permission-denied'?'저장 권한이 없어요':'연결이 안 돼요 · 폰에는 저장됨');clearTimeout(syT);syT=setTimeout(kick,30000)});
+function kick(ms=800){if(!user)return;clearTimeout(syT);syT=setTimeout(()=>run(push),ms)}
+function fbLoad(){if(!FCFG)return Promise.resolve(false);if(F)return Promise.resolve(true);
+  return fbTry||(fbTry=(async()=>{try{const[app,a,f]=await Promise.all(['app','auth','firestore'].map(n=>import(FB+'firebase-'+n+'.js')));
+    const x=app.initializeApp(FCFG);AU=a;auth=a.getAuth(x);fdb=f.getFirestore(x);F=f;a.onAuthStateChanged(auth,u=>run(()=>onUser(u)));return true}
+    catch(e){console.warn(e);fbTry=null;return false}})())}
+const dayRef=d=>F.doc(fdb,'users',user.uid,'days',d);
+// 이 기기 안에 따로 보관본을 남긴다 ('며칠 전 기록으로 되돌리기'에 보임)
+async function snapTag(label,list){try{await kvPut('snap:'+ymd(new Date())+' '+label,JSON.parse(JSON.stringify(list)))}catch(e){}}
+async function onUser(u){unsub?.();unsub=null;user=u;
+  if(!u){note('폰에 저장됨');renderAcct();return}
+  if(sy.uid!==u.uid){if(entries.length)await snapTag('로그인 전',entries);sy={uid:u.uid,shadow:{},since:0};sySave()}
+  setNet('맞추는 중…');
+  unsub=F.onSnapshot(F.query(F.collection(fdb,'users',u.uid,'days'),F.where('st','>',F.Timestamp.fromMillis(Math.max(0,(sy.since||0)-60000)))),
+    s=>{const l=s.docChanges().filter(c=>c.type!=='removed').map(c=>c.doc.data());if(l.length)run(()=>pulled(l))},
+    e=>{console.warn(e);setNet('불러오지 못했어요')});
+  kick(0)}
+async function pulled(list){let ch=false,max=sy.since||0;
+  for(const r of list){if(r.st)max=Math.max(max,r.st.toMillis());const d=r.date,sh=sy.shadow[d];if(!/^\d{4}-\d\d-\d\d$/.test(d)||sh&&sh.rev===r.rev)continue;
+    const L=entries.filter(x=>x.date===d),loc=L.length===1?L[0]:null;
+    if(L.length<2&&same(loc,live(sh))&&(sh||!loc)){// 폰에서는 안 바뀜 → 인터넷 쪽을 받는다
+      entries=entries.filter(x=>x.date!==d).concat(live(r)?[{id:r.id||'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:d,hours:+r.hours,type:r.type,memo:r.memo||'',ts:+r.ts||Date.now()}]:[]);
+      sy.shadow[d]=pick(r);ch=true}
+    else if(L.length<2&&same(loc,live(r)))sy.shadow[d]=pick(r);
+    else conf.set(d,r)}
+  sy.since=max;sySave();if(ch){await persist(false);render()}
+  kick();askNext()}
+async function push(){if(!user)return;if(!navigator.onLine){setNet('연결되면 올려요 · 폰에는 저장됨');return}
+  const dates=[...new Set([...entries.map(e=>e.date),...Object.keys(sy.shadow)])].sort();let left=0;
+  for(const d of dates){if(!user)return;if(conf.has(d)){left++;continue}
+    const L=entries.filter(x=>x.date===d);if(L.length>1){conf.set(d,undefined);left++;continue}
+    const loc=L[0]||null,sh=sy.shadow[d];if(same(loc,live(sh))&&(sh||!loc))continue;
+    const rev='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
+      body=loc?{date:d,id:loc.id,hours:+loc.hours,type:loc.type,memo:loc.memo||'',ts:+loc.ts||0,rev,deleted:false}:{date:d,rev,deleted:true};
+    setNet('올리는 중…');
+    const res=await F.runTransaction(fdb,async t=>{const s=await t.get(dayRef(d)),r=s.exists()?s.data():null;
+      if((r?r.rev:null)!==(sh?sh.rev:null))return{r};t.set(dayRef(d),{...body,st:F.serverTimestamp()});return{ok:true}});
+    if(res.ok)sy.shadow[d]=pick(body);
+    else if(same(loc,live(res.r)))sy.shadow[d]=pick(res.r);
+    else if(!res.r){delete sy.shadow[d]}
+    else{conf.set(d,res.r);left++}
+    sySave()}
+  setNet(left?`고를 기록 ${left}개가 있어요`:'인터넷에 저장됨');askNext()}
+// ----- 두 쪽 기록이 다를 때 고르기 -----
+const desc=e=>e?`${fmt(e.hours)}시간 · ${esc(e.type)}${e.memo?' · '+esc(e.memo):''}`:'기록 없음 (지운 상태)';
+let asking=null;
+function askNext(){if(asking||!conf.size||document.hidden||$('#cfDlg').open)return;const d=[...conf.keys()].sort()[0],r=conf.get(d);
+  const L=entries.filter(x=>x.date===d);const opts=L.map(e=>({src:'이 폰',e}));if(r!==undefined)opts.push({src:'다른 곳에서 저장한 기록',e:live(r),r});
+  if(opts.length<2){conf.delete(d);kick(0);return askNext()}
+  asking={d,opts};const p=parse(d);
+  $('#cfT').textContent=`${p.getMonth()+1}월 ${p.getDate()}일 기록이 두 가지예요`;
+  $('#cfList').innerHTML=opts.map((o,i)=>`<button type="button" data-c="${i}"><span><small>${o.src}</small><br>${desc(o.e)}</span><span>남기기</span></button>`).join('');
+  $('#cfDlg').showModal()}
+$('#cfList').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!asking)return;const{d,opts}=asking,o=opts[+b.dataset.c];
+  run(async()=>{const others=opts.filter(x=>x!==o&&x.e).map(x=>({...x.e,date:d,id:x.e.id||'r'+d}));
+    await snapTag(`${d.slice(5)} 고르기 전`,entries.filter(x=>x.date!==d).concat(others));
+    entries=entries.filter(x=>x.date!==d).concat(o.e&&!o.r?[o.e]:o.e?[{id:o.e.id||'e'+Date.now().toString(36),date:d,hours:+o.e.hours,type:o.e.type,memo:o.e.memo||'',ts:+o.e.ts||Date.now()}]:[]);
+    const r=opts.find(x=>x.r)?.r;if(r)sy.shadow[d]=pick(r);sySave();conf.delete(d);asking=null;$('#cfDlg').close();
+    await persist(false);render();toast('골랐어요. 고르지 않은 기록은 "며칠 전 기록으로 되돌리기"에 보관했어요');kick(0)})});
+$('#cfLater').addEventListener('click',()=>{asking=null;$('#cfDlg').close()});
+$('#cfDlg').addEventListener('cancel',()=>{asking=null});
+// ----- 로그인 화면 -----
+function renderAcct(){const b=$('#acct');if(!FCFG){b.hidden=true;return}b.hidden=false;
+  b.innerHTML=user?`<p><b>${esc(emailToId(user.email))}</b> 아이디로 로그인 · ${esc(netMsg)}</p><div class="btns"><button type="button" class="wide" data-ac="out">로그아웃</button></div>`
+    :`<p class="warn">로그인하면 카톡·홈 화면 앱·다른 폰 어디서나 같은 기록을 봐요. 지금 있는 기록도 함께 올라가요.</p><div class="btns"><button type="button" class="hot" data-ac="in">로그인</button><button type="button" data-ac="up">회원가입</button></div>`}
+let authMode='in';
+const authMsg=c=>({'auth/invalid-credential':'아이디나 비밀번호가 맞지 않아요.','auth/wrong-password':'아이디나 비밀번호가 맞지 않아요.','auth/user-not-found':'없는 아이디예요. 회원가입을 먼저 해 주세요.','auth/email-already-in-use':'이미 있는 아이디예요. 다른 아이디로 해 주세요.','auth/weak-password':'비밀번호는 6자 이상으로 해 주세요.','auth/too-many-requests':'잠시 뒤에 다시 해 주세요.','auth/network-request-failed':'인터넷 연결을 확인해 주세요.'}[c]||'로그인하지 못했어요. 잠시 뒤에 다시 해 주세요.');
+function openAuth(m){authMode=m;$('#auT').textContent=m==='up'?'회원가입':'로그인';$('#auGo').textContent=m==='up'?'가입하고 로그인':'로그인';$('#auPw2').parentElement.hidden=m!=='up';
+  $('#auHint').textContent=m==='up'?'비밀번호는 잊으면 찾을 수 없어요. 꼭 따로 적어 두세요.':'';$('#auErr').textContent='';$('#auPw').value=$('#auPw2').value='';$('#auPw').autocomplete=m==='up'?'new-password':'current-password';$('#auDlg').showModal()}
+$('#acct').addEventListener('click',async e=>{const b=e.target.closest('[data-ac]');if(!b)return;const a=b.dataset.ac;
+  if(a==='out'){const dirty=[...new Set([...entries.map(x=>x.date),...Object.keys(sy.shadow)])].some(d=>{const L=entries.filter(x=>x.date===d);return L.length>1||!same(L[0]||null,live(sy.shadow[d]))});
+    if(dirty&&!confirm('아직 인터넷에 올리지 못한 기록이 있어요. 이 폰에는 그대로 남아요. 로그아웃할까요?'))return;
+    await AU.signOut(auth);toast('로그아웃했어요. 기록은 이 폰에 그대로 있어요');return}
+  b.disabled=true;const ok=await fbLoad();b.disabled=false;if(!ok){toast('인터넷 연결을 확인하고 다시 눌러 주세요');return}openAuth(a)});
+$('#auClose').addEventListener('click',()=>$('#auDlg').close());
+$('#auF').addEventListener('submit',async e=>{e.preventDefault();const id=$('#auId').value.trim().toLowerCase(),pw=$('#auPw').value,err=$('#auErr');
+  if(!ID_RE.test(id)){err.textContent='아이디는 영문 소문자·숫자·밑줄(_)로 4~20자로 해 주세요.';return}
+  if(pw.length<6){err.textContent='비밀번호는 6자 이상으로 해 주세요.';return}
+  if(authMode==='up'&&pw!==$('#auPw2').value){err.textContent='비밀번호 확인이 달라요.';return}
+  const go=$('#auGo');go.disabled=true;err.textContent='';
+  try{await(authMode==='up'?AU.createUserWithEmailAndPassword:AU.signInWithEmailAndPassword)(auth,id+ID_DOMAIN,pw);$('#auDlg').close();toast(authMode==='up'?'가입했어요. 지금 있는 기록을 올릴게요':'로그인했어요')}
+  catch(x){err.textContent=authMsg(x.code)}go.disabled=false});
+addEventListener('online',()=>{if(sy.uid)fbLoad();kick(0)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){kick(0);askNext()}});
+
 // ===== 앱 설치 =====
 let inst=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('#bkInstall').hidden=false});
@@ -461,7 +595,7 @@ $('#bkInstall').addEventListener('click',async()=>{if(!inst)return;inst.prompt()
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // 다른 창에서 바꾼 기록을 이 창이 옛 내용으로 덮어쓰지 않게
-window.addEventListener('storage',e=>{if(e.key!==LS)return;const a=lsRead();if(a){entries=a;render()}});
+window.addEventListener('storage',e=>{if(e.key!==LS)return;const a=lsRead();if(a){entries=a;render();kick()}});
 // 앱을 켜 둔 채 날짜가 바뀌었을 때
 let lastDay=ymd(new Date());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const a=lsRead();if(a)entries=a;const t=ymd(new Date());if(t!==lastDay){if(st.date===lastDay&&!st.edit)st.date=t;lastDay=t}render()});
@@ -473,6 +607,7 @@ window.addEventListener('hashchange',route);
   else if(entries.length||r.back){await persist();if(r.back&&entries.length)toast('지워진 기록을 보관본에서 되살렸어요')}
   else note('폰에 저장됨');
   applyView('home');history.replaceState(null,'','#home');
+  renderAcct();if(FCFG&&sy.uid)fbLoad();
   try{keepOk=await navigator.storage.persisted()||await navigator.storage.persist()}catch(e){}
   if(st.view==='home')renderSafe();
 })();
