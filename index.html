@@ -111,7 +111,24 @@ button{cursor:pointer;border:0;background:none}
 .cg button.today{outline:3px solid var(--ink);outline-offset:-1px}
 .cg button.fut{color:var(--mut);border-style:dashed}
 .cgk{display:flex;gap:14px;justify-content:flex-end;font-size:12px;color:var(--mut);margin-top:8px}.cgk i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:color-mix(in srgb,var(--acc) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line))}.cgk i.f{background:var(--acc)}
-/* 로그인 창은 화면 전체를 덮어 로그인만 보이게 */#auDlg{position:fixed;inset:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;border-radius:0;background:var(--bg);overflow-y:auto}#auDlg::backdrop{background:var(--bg)}#auDlg form{max-width:420px;margin:0 auto;padding:max(36px,8vh) 20px calc(24px + env(safe-area-inset-bottom))}#auDlg .tear{margin:0 0 22px}#auDlg .pgd{font-size:84px;margin-top:10px}#auDlg .tear p{margin:2px 0 0;padding-bottom:16px;font-size:14px;color:var(--mut)}
+/* 로그인 화면: 화면 전체를 덮고, 배경은 이번 달 달력, 앞에는 로그인 카드만 */
+#auDlg{position:fixed;inset:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;border-radius:0;background:var(--bg);overflow-y:auto}#auDlg::backdrop{background:var(--bg)}
+.aubg{position:fixed;inset:0;display:flex;flex-direction:column;pointer-events:none;user-select:none}
+.aubh{background:var(--acc);color:var(--on);display:flex;align-items:flex-end;gap:12px;padding:calc(18px + env(safe-area-inset-top)) 22px 14px}
+.aubh b{font-size:72px;line-height:.85;letter-spacing:-.05em}.aubh span{font-size:15px;font-weight:700;opacity:.9}
+.aubg-g{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:auto;grid-auto-rows:1fr;border-left:1px solid var(--line)}
+.aubg-g span{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;font-size:clamp(18px,5vw,26px);font-weight:700;color:color-mix(in srgb,var(--ink) 22%,var(--bg));font-variant-numeric:tabular-nums}
+.aubg-g .w{font-size:13px;font-weight:500;padding:6px 8px;color:var(--mut);border-bottom:2px solid var(--ink)}
+.aubg-g .su{color:color-mix(in srgb,var(--accd) 45%,var(--bg))}.aubg-g .sa{color:color-mix(in srgb,#2f6fdb 45%,var(--bg))}
+.aubg-g .td{color:var(--on);background:color-mix(in srgb,var(--acc) 55%,var(--bg))}
+#auF{position:relative;max-width:380px;margin:max(120px,22vh) auto 40px;width:calc(100% - 32px);background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:22px 20px 16px;box-shadow:0 18px 40px -18px rgba(0,0,0,.35)}
+#auF h3{font-size:22px;margin:0 0 14px}
+.aug{width:100%;height:52px;margin-top:4px;border-radius:12px;background:var(--acc);color:var(--on);font-size:17px;font-weight:700}.aug:disabled{opacity:.6}
+#auLinks{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 4px;margin-top:12px}#auLinks button{min-height:44px;padding:0 10px;color:var(--mut);font-size:14px;text-decoration:underline}
+#auFind h4{margin:6px 0 4px;font-size:15px}#auFind p{margin:0 0 12px}#auFind hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+#auCode{font:700 26px/1.3 ui-monospace,monospace;letter-spacing:.06em;text-align:center;background:var(--card);border-radius:12px;padding:16px 8px;margin:8px 0 10px;user-select:all;overflow-wrap:anywhere}
+#auClose{display:block;margin:4px auto 0;min-height:44px;color:var(--mut);font-size:14px}
+#auDlg [hidden]{display:none!important}
 #v-home .go{margin-top:12px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .mini{background:var(--card);border-radius:14px;padding:14px;text-align:left}
@@ -244,11 +261,20 @@ dialog h3{margin:0 0 6px;font-size:18px}dialog p{margin:0 0 12px;font-size:14px;
 </div></nav>
 <dialog id="snapDlg"><h3>며칠 전 기록으로 되돌리기</h3><p>하루에 한 번 저절로 남겨 둔 기록이에요. 최근 30일치를 보관해요.</p><div class="snaps" id="snapList"></div><div class="btns"><button type="button" class="wide" id="snapClose">닫기</button></div></dialog>
 <dialog id="pasteDlg"><h3>붙여넣어 불러오기</h3><p>다른 곳에서 <b>기록 복사</b>를 누른 다음, 아래 칸을 길게 눌러 붙여넣으세요. 지금 있는 기록은 바뀌지 않고, 없는 날짜만 채워요.</p><textarea id="pasteBox" aria-label="복사한 기록 붙여넣기" spellcheck="false" autocomplete="off"></textarea><div class="btns"><button type="button" id="pasteCancel">닫기</button><button type="button" class="hot" id="pasteGo">불러오기</button></div></dialog>
-<dialog id="auDlg"><form id="auF" novalidate><div class="tear"><div class="rings" aria-hidden="true"><i></i><i></i></div><div class="pgh"><span id="auYm"></span><span>작업시간 기록</span></div><div class="pgd" id="auDay" aria-hidden="true"></div><p id="auWd"></p></div><h3 id="auT">로그인</h3><p id="auHint"></p>
+<dialog id="auDlg" aria-labelledby="auT"><div class="aubg" aria-hidden="true"><div class="aubh"><b id="auBgM"></b><span id="auBgY"></span></div><div class="aubg-g" id="auBgG"></div></div>
+<form id="auF" novalidate><h3 id="auT">로그인</h3>
+<div id="auMain">
 <label class="fld">아이디<input id="auId" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="영문 소문자·숫자 4~20자"></label>
 <label class="fld">비밀번호<input id="auPw" type="password" maxlength="64"></label>
 <label class="fld">비밀번호 확인<input id="auPw2" type="password" autocomplete="new-password" maxlength="64"></label>
-<p id="auErr" role="alert"></p><div class="btns"><button type="button" id="auClose">닫기</button><button class="hot" id="auGo">로그인</button></div></form></dialog>
+<p id="auErr" role="alert"></p><button class="aug" id="auGo">로그인</button></div>
+<div id="auFind" hidden><h4>아이디 찾기</h4><p id="auIds"></p><hr><h4>비밀번호 찾기</h4><p>가입할 때 받은 복구 코드로 찾아요.</p>
+<label class="fld">아이디<input id="fdId" autocapitalize="none" spellcheck="false" maxlength="20"></label>
+<label class="fld">복구 코드<input id="fdCode" autocapitalize="characters" spellcheck="false" autocomplete="off" maxlength="20" placeholder="XXXX-XXXX-XXXX"></label>
+<p id="fdErr" role="alert"></p><button type="button" class="aug" id="fdGo">비밀번호 찾기</button></div>
+<div id="auShow" hidden><h3 id="auShowT"></h3><div id="auCode"></div><p id="auShowN"></p><button type="button" class="aug" id="auOk">다 적었어요</button></div>
+<div id="auLinks"><button type="button" data-am="in">로그인</button><button type="button" data-am="up">회원가입</button><button type="button" data-am="find">아이디/비밀번호 찾기</button></div>
+<button type="button" id="auClose">닫기</button></form></dialog>
 <dialog id="cfDlg"><h3 id="cfT"></h3><p>하루에 기록은 하나만 둘 수 있어요. 남길 기록을 골라 주세요. 고르지 않은 기록은 "며칠 전 기록으로 되돌리기"에 보관돼요.</p><div class="snaps" id="cfList"></div><div class="btns"><button type="button" class="wide" id="cfLater">나중에 고르기</button></div></dialog>
 <div id="toast" role="status"></div>
 
@@ -558,7 +584,8 @@ const dayRef=d=>F.doc(fdb,'users',user.uid,'days',d);
 // 이 기기 안에 따로 보관본을 남긴다 ('며칠 전 기록으로 되돌리기'에 보임)
 async function snapTag(label,list){try{await kvPut('snap:'+ymd(new Date())+' '+label,JSON.parse(JSON.stringify(list)))}catch(e){}}
 async function onUser(u){unsub?.();unsub=null;user=u;
-  if(!u){note('폰에 저장됨');renderAcct();return}
+  if(!u){note('폰에 저장됨');renderAcct();gateOpen();return}
+  if(gate&&!authBusy)authDone();sy.out=false;
   if(sy.uid!==u.uid){if(entries.length)await snapTag('로그인 전',entries);sy={uid:u.uid,shadow:{},since:0};sySave()}
   setNet('맞추는 중…');
   unsub=F.onSnapshot(F.query(F.collection(fdb,'users',u.uid,'days'),F.where('st','>',F.Timestamp.fromMillis(Math.max(0,(sy.since||0)-60000)))),
@@ -594,7 +621,7 @@ async function push(){if(!user)return;if(!navigator.onLine){setNet('연결되면
 // ----- 두 쪽 기록이 다를 때 고르기 -----
 const desc=e=>e?`${fmt(e.hours)}시간 · ${esc(e.type)}${e.memo?' · '+esc(e.memo):''}`:'기록 없음 (지운 상태)';
 let asking=null;
-function askNext(){if(asking||!conf.size||document.hidden||$('#cfDlg').open)return;const d=[...conf.keys()].sort()[0],r=conf.get(d);
+function askNext(){if(asking||!conf.size||document.hidden||$('#cfDlg').open||$('#auDlg').open)return;const d=[...conf.keys()].sort()[0],r=conf.get(d);
   const L=entries.filter(x=>x.date===d);const opts=L.map(e=>({src:'이 폰',e}));if(r!==undefined)opts.push({src:'다른 곳에서 저장한 기록',e:live(r),r});
   if(opts.length<2){conf.delete(d);kick(0);return askNext()}
   asking={d,opts};const p=parse(d);
@@ -610,26 +637,69 @@ $('#cfList').addEventListener('click',e=>{const b=e.target.closest('[data-c]');i
 $('#cfLater').addEventListener('click',()=>{asking=null;$('#cfDlg').close()});
 $('#cfDlg').addEventListener('cancel',()=>{asking=null});
 // ----- 로그인 화면 -----
+// 로그인 안 했으면 이 화면부터. 배경은 이번 달 달력, 앞에는 아이디·비밀번호·회원가입·찾기만
 function renderAcct(){const b=$('#acct');if(!FCFG){b.hidden=true;return}b.hidden=false;
   b.innerHTML=user?`<p><b>${esc(emailToId(user.email))}</b> 아이디로 로그인 · ${esc(netMsg)}</p><div class="btns"><button type="button" class="wide" data-ac="out">로그아웃</button></div>`
-    :`<p class="warn">로그인하면 카톡·홈 화면 앱·다른 폰 어디서나 같은 기록을 봐요. 지금 있는 기록도 함께 올라가요.</p><div class="btns"><button type="button" class="hot" data-ac="in">로그인</button><button type="button" data-ac="up">회원가입</button></div>`}
-let authMode='in';
-const authMsg=c=>({'auth/invalid-credential':'아이디나 비밀번호가 맞지 않아요.','auth/wrong-password':'아이디나 비밀번호가 맞지 않아요.','auth/user-not-found':'없는 아이디예요. 회원가입을 먼저 해 주세요.','auth/email-already-in-use':'이미 있는 아이디예요. 다른 아이디로 해 주세요.','auth/weak-password':'비밀번호는 6자 이상으로 해 주세요.','auth/too-many-requests':'잠시 뒤에 다시 해 주세요.','auth/network-request-failed':'인터넷 연결을 확인해 주세요.'}[c]||'로그인하지 못했어요. 잠시 뒤에 다시 해 주세요.');
-function openAuth(m){authMode=m;const n=new Date();$('#auYm').textContent=`${n.getFullYear()}년 ${n.getMonth()+1}월`;$('#auDay').textContent=n.getDate();$('#auWd').textContent=`${WD[n.getDay()]}요일 · 오늘도 수고했어요`;$('#auT').textContent=m==='up'?'회원가입':'로그인';$('#auGo').textContent=m==='up'?'가입하고 로그인':'로그인';$('#auPw2').parentElement.hidden=m!=='up';
-  $('#auHint').textContent=m==='up'?'비밀번호는 잊으면 찾을 수 없어요. 꼭 따로 적어 두세요.':'';$('#auErr').textContent='';$('#auPw').value=$('#auPw2').value='';$('#auPw').autocomplete=m==='up'?'new-password':'current-password';$('#auDlg').showModal()}
+    :`<p class="warn">로그인하면 카톡·홈 화면 앱·다른 폰 어디서나 같은 기록을 봐요.</p><div class="btns"><button type="button" class="hot" data-ac="in">로그인</button><button type="button" data-ac="up">회원가입</button></div>`}
+let authMode='in',authBusy=false,gate=false;
+const authMsg=c=>({'auth/invalid-credential':'아이디나 비밀번호가 맞지 않아요.','auth/wrong-password':'아이디나 비밀번호가 맞지 않아요.','auth/user-not-found':'없는 아이디예요. 회원가입을 먼저 해 주세요.','auth/email-already-in-use':'이미 있는 아이디예요. 다른 아이디로 해 주세요.','auth/weak-password':'비밀번호는 6자 이상으로 해 주세요.','auth/too-many-requests':'잠시 뒤에 다시 해 주세요.','auth/network-request-failed':'인터넷에 연결해야 로그인할 수 있어요.'}[c]||'로그인하지 못했어요. 잠시 뒤에 다시 해 주세요.');
+function drawBg(){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+  $('#auBgM').textContent=m+1;$('#auBgY').textContent=`${y}년 ${m+1}월`;
+  let g=[...WD].map((w,i)=>`<span class="w${i===0?' su':i===6?' sa':''}">${w}</span>`).join('')+'<span></span>'.repeat(first);
+  for(let d=1;d<=days;d++){const w=(first+d-1)%7;g+=`<span class="${w===0?'su':w===6?'sa':''}${d===n.getDate()?' td':''}">${d}</span>`}$('#auBgG').innerHTML=g}
+function setMode(m){authMode=m;const t={in:'로그인',up:'회원가입',find:'아이디·비밀번호 찾기',show:''}[m];$('#auT').textContent=t;$('#auT').hidden=!t;
+  $('#auMain').hidden=!(m==='in'||m==='up');$('#auFind').hidden=m!=='find';$('#auShow').hidden=m!=='show';$('#auLinks').hidden=m==='show';
+  $('#auPw2').parentElement.hidden=m!=='up';$('#auGo').textContent=m==='up'?'가입하기':'로그인';$('#auPw').autocomplete=m==='up'?'new-password':'current-password';
+  for(const b of document.querySelectorAll('#auLinks [data-am]'))b.hidden=b.dataset.am===m||m==='in'&&b.dataset.am==='in';
+  $('#auErr').textContent=$('#fdErr').textContent='';$('#auPw').value=$('#auPw2').value='';$('#auClose').hidden=gate;
+  if(m==='find'){let ids=[];try{ids=JSON.parse(localStorage.getItem('worklog.ids'))||[]}catch(e){}
+    $('#auIds').innerHTML=ids.length?`이 폰에서 로그인한 아이디: <b>${ids.map(esc).join(', ')}</b>`:'이 폰에서는 아직 로그인한 적이 없어요.';if(ids.length&&!$('#fdId').value)$('#fdId').value=ids[0]}}
+function openAuth(m){drawBg();setMode(m);if(!$('#auDlg').open)$('#auDlg').showModal()}
+const gateOpen=()=>{if(!FCFG)return;gate=true;if(!$('#auDlg').open)openAuth('in');else $('#auClose').hidden=true};
+const authDone=()=>{gate=false;authBusy=false;$('#auDlg').close();askNext()};
+$('#auDlg').addEventListener('cancel',e=>{if(gate||authMode==='show')e.preventDefault()});
+$('#auLinks').addEventListener('click',e=>{const b=e.target.closest('[data-am]');if(b)setMode(b.dataset.am)});
 $('#acct').addEventListener('click',async e=>{const b=e.target.closest('[data-ac]');if(!b)return;const a=b.dataset.ac;
   if(a==='out'){const dirty=[...new Set([...entries.map(x=>x.date),...Object.keys(sy.shadow)])].some(d=>{const L=entries.filter(x=>x.date===d);return L.length>1||!same(L[0]||null,live(sy.shadow[d]))});
     if(dirty&&!confirm('아직 인터넷에 올리지 못한 기록이 있어요. 이 폰에는 그대로 남아요. 로그아웃할까요?'))return;
-    await AU.signOut(auth);toast('로그아웃했어요. 기록은 이 폰에 그대로 있어요');return}
-  b.disabled=true;const ok=await fbLoad();b.disabled=false;if(!ok){toast('인터넷 연결을 확인하고 다시 눌러 주세요');return}openAuth(a)});
-$('#auClose').addEventListener('click',()=>$('#auDlg').close());
-$('#auF').addEventListener('submit',async e=>{e.preventDefault();const id=$('#auId').value.trim().toLowerCase(),pw=$('#auPw').value,err=$('#auErr');
+    sy.out=true;sySave();await AU.signOut(auth);toast('로그아웃했어요. 기록은 이 폰에 그대로 있어요');return}
+  openAuth(a);fbLoad()});
+$('#auClose').addEventListener('click',()=>{if(!gate)$('#auDlg').close()});
+const rememberId=id=>{try{const l=JSON.parse(localStorage.getItem('worklog.ids'))||[];localStorage.setItem('worklog.ids',JSON.stringify([id,...l.filter(x=>x!==id)].slice(0,5)))}catch(e){}};
+// ----- 복구 코드: 이메일이 없으니, 가입할 때 받은 코드로 비밀번호를 되찾는다 -----
+// 비밀번호를 코드로 잠가(AES-GCM) recover/{아이디+코드의 해시}에 둔다. 코드가 없으면 아무도 열 수 없다
+const te=new TextEncoder(),b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hexs=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const normCode=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
+const recDoc=async(id,code)=>hexs(await crypto.subtle.digest('SHA-256',te.encode('worklog:'+id+':'+normCode(code))));
+const recKey=async(code,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},await crypto.subtle.importKey('raw',te.encode(normCode(code)),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+async function makeRec(id,pw){const A='23456789ABCDEFGHJKMNPQRSTUVWXYZ',r=crypto.getRandomValues(new Uint8Array(12)),code=[...r].map(x=>A[x%A.length]).join('').replace(/(.{4})(?=.)/g,'$1-');
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await recKey(code,salt),te.encode(pw));
+  const d=await recDoc(id,code),meta=F.doc(fdb,'users',user.uid,'meta','rec'),old=await F.getDoc(meta);
+  await F.setDoc(F.doc(fdb,'recover',d),{uid:user.uid,salt:b64(salt),iv:b64(iv),ct:b64(ct)});await F.setDoc(meta,{doc:d});
+  if(old.exists()&&old.data().doc&&old.data().doc!==d)try{await F.deleteDoc(F.doc(fdb,'recover',old.data().doc))}catch(e){}
+  return code}
+const showCode=(title,big,note)=>{setMode('show');$('#auShowT').textContent=title;$('#auCode').textContent=big;$('#auShowN').textContent=note};
+$('#auOk').addEventListener('click',authDone);
+$('#auF').addEventListener('submit',async e=>{e.preventDefault();if(authMode!=='in'&&authMode!=='up')return;const id=$('#auId').value.trim().toLowerCase(),pw=$('#auPw').value,err=$('#auErr');
   if(!ID_RE.test(id)){err.textContent='아이디는 영문 소문자·숫자·밑줄(_)로 4~20자로 해 주세요.';return}
   if(pw.length<6){err.textContent='비밀번호는 6자 이상으로 해 주세요.';return}
   if(authMode==='up'&&pw!==$('#auPw2').value){err.textContent='비밀번호 확인이 달라요.';return}
-  const go=$('#auGo');go.disabled=true;err.textContent='';
-  try{await(authMode==='up'?AU.createUserWithEmailAndPassword:AU.signInWithEmailAndPassword)(auth,id+ID_DOMAIN,pw);$('#auDlg').close();toast(authMode==='up'?'가입했어요. 지금 있는 기록을 올릴게요':'로그인했어요')}
-  catch(x){err.textContent=authMsg(x.code)}go.disabled=false});
+  const go=$('#auGo');go.disabled=true;err.textContent='로그인하는 중…';authBusy=true;const up=authMode==='up';
+  try{if(!await fbLoad())throw{code:'auth/network-request-failed'};
+    await(up?AU.createUserWithEmailAndPassword:AU.signInWithEmailAndPassword)(auth,id+ID_DOMAIN,pw);rememberId(id);err.textContent='';
+    let code=null;try{if(up||!(await F.getDoc(F.doc(fdb,'users',auth.currentUser.uid,'meta','rec'))).exists())code=await makeRec(id,pw)}catch(x){console.warn(x)}
+    if(code)showCode(up?'가입했어요. 복구 코드를 꼭 적어 두세요':'복구 코드를 만들었어요. 꼭 적어 두세요',code,'비밀번호를 잊으면 아이디와 이 코드로 찾을 수 있어요. 화면을 캡처해 두세요. 이 코드는 다시 보여 드리지 못해요.');
+    else{authDone();toast(up?'가입했어요':'로그인했어요')}}
+  catch(x){err.textContent=authMsg(x.code);authBusy=false}go.disabled=false});
+$('#fdGo').addEventListener('click',async()=>{const id=$('#fdId').value.trim().toLowerCase(),code=$('#fdCode').value,err=$('#fdErr');
+  if(!ID_RE.test(id)){err.textContent='아이디를 정확히 적어 주세요.';return}if(normCode(code).length!==12){err.textContent='복구 코드 12자리를 적어 주세요.';return}
+  const b=$('#fdGo');b.disabled=true;err.textContent='찾는 중…';authBusy=true;
+  try{if(!await fbLoad())throw{code:'auth/network-request-failed'};const s=await F.getDoc(F.doc(fdb,'recover',await recDoc(id,code)));
+    if(!s.exists()){err.textContent='아이디나 복구 코드가 맞지 않아요.';authBusy=false}
+    else{const r=s.data(),pw=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(r.iv)},await recKey(code,unb64(r.salt)),unb64(r.ct)));
+      await AU.signInWithEmailAndPassword(auth,id+ID_DOMAIN,pw);rememberId(id);err.textContent='';showCode('찾았어요. 비밀번호는 이거예요',pw,'로그인도 했어요. 비밀번호를 따로 적어 두세요.')}}
+  catch(x){console.warn(x);err.textContent=x.code?authMsg(x.code):'아이디나 복구 코드가 맞지 않아요.';authBusy=false}b.disabled=false});
 addEventListener('online',()=>{if(sy.uid)fbLoad();kick(0)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){kick(0);askNext()}});
 
@@ -653,7 +723,7 @@ window.addEventListener('hashchange',route);
   else if(entries.length||r.back){await persist();if(r.back&&entries.length)toast('지워진 기록을 보관본에서 되살렸어요')}
   else note('폰에 저장됨');
   applyView('home');history.replaceState(null,'','#home');
-  renderAcct();if(FCFG&&sy.uid)fbLoad();
+  renderAcct();if(FCFG){if(!sy.uid||sy.out)gateOpen();fbLoad()}
   try{keepOk=await navigator.storage.persisted()||await navigator.storage.persist()}catch(e){}
   if(st.view==='home')renderSafe();
 })();
