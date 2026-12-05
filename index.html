@@ -153,6 +153,9 @@ button{cursor:pointer;border:0;background:none}
 .hg .v{margin:auto auto 6px;max-width:100%;font-size:12.5px;padding:3px 4px;border-radius:5px;background:color-mix(in srgb,var(--bg) 45%,transparent);color:var(--ink);letter-spacing:.02em}
 .hg .l0,.lg .l0{background:var(--h0)}.hg .l1,.lg .l1{background:var(--h1)}.hg .l2,.lg .l2{background:var(--h2)}.hg .l3,.lg .l3{background:var(--h3)}.hg .l4,.lg .l4{background:var(--h4)}
 .hg .td{box-shadow:inset 0 0 0 2px var(--hd)}.hg .td .n{align-self:flex-start;background:var(--hd);color:var(--bg);border-radius:4px;padding:0 4px;font-weight:700}
+.mvb{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 10px}#copy{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.hg .ty{position:absolute;top:4px;right:5px;font-size:11px;color:var(--mut)}.hg .ty.t1{color:var(--ink);font-weight:700}
+#mCalW[hidden],#mList[hidden]{display:none}
 .hf{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px}
 .lg{display:flex}.lg i{font-style:normal;font-size:11px;padding:3px 5px;color:var(--ink)}
 #hmMonth{font-size:13px;color:var(--mut)}
@@ -288,8 +291,9 @@ dialog h3{margin:0 0 6px;font-size:18px}#askB{white-space:pre-line;color:var(--i
 <section id="v-month" hidden>
   <div class="nav"><button class="sq" id="mPrev" aria-label="이전 달">‹</button><h2 id="mTitle" class="num"></h2><button class="sq" id="mNext" aria-label="다음 달">›</button></div>
   <div class="tot"><div><div class="k">월 합계</div><div class="v" id="mTot"></div></div><div class="brk" id="mBrk"></div></div>
+  <div class="mvb"><div class="seg3" id="mView" role="group" aria-label="보기"><button type="button" data-mv="cal">달력</button><button type="button" data-mv="list">목록</button></div><button id="copy" type="button">이 달 기록 복사</button></div>
+  <div id="mCalW"><div class="hw"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sa">토</span><span class="su">일</span></div><div class="hg mg" id="mCal"></div></div>
   <div id="mList"></div>
-  <div class="tools"><button id="copy" type="button">이 달 기록 복사</button></div>
 </section>
 
 <section id="v-keep" hidden>
@@ -397,8 +401,7 @@ const note=t=>{$('#note').textContent=t};
 const ask=(title,body,ok='저장')=>new Promise(res=>{const d=$('#askDlg');$('#askT').textContent=title;$('#askB').textContent=body;$('#askOk').textContent=ok;
   const end=v=>{d.removeEventListener('close',onClose);$('#askOk').onclick=$('#askNo').onclick=null;if(d.open)d.close();res(v)},onClose=()=>end(false);
   $('#askOk').onclick=()=>end(true);$('#askNo').onclick=()=>end(false);d.addEventListener('close',onClose);d.showModal();$('#askOk').focus()});
-let tt;const toast=(t,undo)=>{const e=$('#toast');e.textContent=t;if(undo){const b=document.createElement('button');b.type='button';b.textContent='되돌리기';b.onclick=()=>{e.classList.remove('show');undo()};e.append(b)}
-  e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),undo?6000:1800)};
+let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2200)};
 const saveFail=()=>toast('저장하지 못했어요. 폰 저장공간을 확인하고 다시 시도하세요');
 const mutate=async fn=>{const prev=entries;entries=fn(entries.slice());render();if(await persist())return true;entries=prev;render();saveFail();return false};
 const save=e=>mutate(l=>{const i=l.findIndex(x=>x.id===e.id);if(i>=0)l[i]=e;else l.push(e);return l});
@@ -469,6 +472,9 @@ function renderMonth(){
   $('#mTot').innerHTML=`${fmt(sum(list))}<small>시간</small>`;
   $('#mBrk').innerHTML=brk(list);
   $('#mList').innerHTML=list.length?list.map(e=>entRow(e,true)).join(''):'<div class="empty">이 달 기록이 없어요</div>';
+  $('#mCal').innerHTML=gridHTML(st.mY,st.mM-1,ymd(new Date()),'',true).g;
+  $('#mCalW').hidden=st.mv==='list';$('#mList').hidden=st.mv!=='list';
+  for(const b of document.querySelectorAll('#mView button')){const on=b.dataset.mv===(st.mv||'cal');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
 }
 
 function renderYear(){
@@ -496,11 +502,14 @@ function renderHome(){
 let cgY=now.getFullYear(),cgM=now.getMonth(),hf='';
 const hm=h=>{const m=Math.round(h*60);return pad(Math.floor(m/60))+':'+pad(m%60)};
 const lvl=h=>h>=12?4:h>=10?3:h>=7?2:h>=4?1:0;
-function renderCal(td){const first=new Date(cgY,cgM,1),start=new Date(cgY,cgM,1-(first.getDay()+6)%7),by={};
-  const lvd={};for(const e of entries){if(isLeave(e.type)){if(!hf)lvd[e.date]=e.type}else if(!hf||e.type===hf)by[e.date]=(by[e.date]||0)+(+e.hours||0)}
+// 월요일부터 6주 달력 칸. 칸마다 그날 시간(시:분)이나 연차·조퇴, 오래 일할수록 진하게. types=true 면 잔업·특근도 작게 적는다
+function gridHTML(Y,M,td,flt,types){const first=new Date(Y,M,1),start=new Date(Y,M,1-(first.getDay()+6)%7),by={},ty={};
+  const lvd={};for(const e of entries){if(isLeave(e.type)){if(!flt)lvd[e.date]=e.type}else if(!flt||e.type===flt){by[e.date]=(by[e.date]||0)+(+e.hours||0);ty[e.date]=e.type}}
   let g='',tot=0;
-  for(let i=0;i<42;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),h=by[k],o=d.getMonth()!==cgM;if(!o&&h)tot+=h;
-    g+=`<button type="button" data-day="${k}" class="${h?'l'+lvl(h)+' ':''}${o?'o ':''}${k===td?'td':''}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 ${h?fmt(h)+'시간':lvd[k]||'기록 없음'}"><span class="n">${d.getDate()}</span>${h?`<span class="v">${hm(h)}</span>`:lvd[k]?`<span class="v lv${lvd[k]==='연차'?1:2}">${lvd[k]}</span>`:''}</button>`}
+  for(let i=0;i<42;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),h=by[k],o=d.getMonth()!==M;if(!o&&h)tot+=h;
+    g+=`<button type="button" data-day="${k}" class="${h?'l'+lvl(h)+' ':''}${o?'o ':''}${k===td?'td':''}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 ${h?fmt(h)+'시간':lvd[k]||'기록 없음'}"><span class="n">${d.getDate()}</span>${types&&h&&ty[k]?`<span class="ty${ty[k]==='특근'?' t1':''}">${esc(ty[k])}</span>`:''}${h?`<span class="v">${hm(h)}</span>`:lvd[k]?`<span class="v lv${lvd[k]==='연차'?1:2}">${lvd[k]}</span>`:''}</button>`}
+  return{g,tot}}
+function renderCal(td){const{g,tot}=gridHTML(cgY,cgM,td,hf,false);
   $('#cg').innerHTML=g;$('#cgTitle').textContent=cgY===now.getFullYear()?`${cgM+1}월`:`${String(cgY).slice(2)}년 ${cgM+1}월`;
   $('#hmMonth').textContent=`${cgM+1}월${hf?' '+hf:''}: ${fmt(tot)}시간`;
   for(const b of document.querySelectorAll('#hmF button')){b.classList.toggle('on',b.dataset.f===hf);b.setAttribute('aria-pressed',b.dataset.f===hf)}}
@@ -508,6 +517,8 @@ const goDay=k=>{const x=entries.find(e=>e.date===k);resetForm();st.date=k;
   if(x){st.edit=x.id;st.editTs=x.ts||Date.now();st.hours=+x.hours;st.type=TYPES.includes(x.type)?x.type:(x.type||TYPES[0]);$('#memo').value=x.memo||''}
   location.hash='input'};
 $('#cg').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b)goDay(b.dataset.day)});
+$('#mCal').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b)goDay(b.dataset.day)});
+$('#mView').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(b){st.mv=b.dataset.mv;renderMonth()}});
 $('#hmF').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){hf=b.dataset.f;renderCal(ymd(new Date()))}});
 const cgShift=k=>{const d=new Date(cgY,cgM+k,1);cgY=d.getFullYear();cgM=d.getMonth();renderCal(ymd(new Date()))};
 $('#cgPrev').addEventListener('click',()=>cgShift(-1));$('#cgNext').addEventListener('click',()=>cgShift(1));
@@ -581,7 +592,7 @@ $('#f').addEventListener('submit',async e=>{
   const note=gone.length?`이 날 이미 있는 ${gone.map(amt).join(', ')} 기록은 지워지고 이 기록으로 바뀌어요.`:dup?`이 날 이미 있는 ${amt(dup)} 기록을 이 내용으로 바꿔요.`:old?`${isLeave(old.type)?old.type:fmt(old.hours)+'시간 · '+old.type} → 이 내용으로 고쳐요.`:'새로 입력해요.';
   if(!await ask(old||dup||gone.length?'이대로 고칠까요?':'이대로 저장할까요?',what+'\n'+note,old||dup||gone.length?'고치기':'저장'))return;
   st.stamp=ent.id;
-  if(await mutate(l=>l.filter(x=>x.id!==id&&!goneIds.has(x.id)).concat(ent))){resetForm();if(gone.length)toast(`${day} 기록을 ${amt(ent)}(으)로 바꿨어요`,()=>mutate(l=>l.filter(x=>x.id!==id&&!goneIds.has(x.id)).concat(old||[],gone)));else if(old)toast(`${amt(old)} → ${amt(ent)}(으)로 바꿨어요`,()=>save(old));else toast(`${amt(ent)} 입력했어요`)}
+  if(await mutate(l=>l.filter(x=>x.id!==id&&!goneIds.has(x.id)).concat(ent))){resetForm();if(gone.length)toast(`${day} 기록을 ${amt(ent)}(으)로 바꿨어요`);else if(old)toast(`${amt(old)} → ${amt(ent)}(으)로 바꿨어요`);else toast(`${amt(ent)} 입력했어요`)}
   render();
 });
 $('#cancel').addEventListener('click',()=>{resetForm();renderInput()});
@@ -644,7 +655,7 @@ async function bring(text,bad){
     add.push({id:x.id,date:x.date,hours:+x.hours,type:TYPES.includes(x.type)?x.type:(x.type||TYPES[0]),memo:String(x.memo||'').slice(0,60),ts:+x.ts||Date.now()})}
   if(!add.length){toast('새로 채울 기록이 없어요');return true}
   if(!await mutate(l=>l.concat(add)))return false;
-  toast(`기록 ${add.length}개를 불러왔어요`,()=>mutate(l=>l.filter(x=>!seen.has(x.id))));return true}
+  toast(`기록 ${add.length}개를 불러왔어요`);return true}
 
 // ===== 복사·붙여넣기로 옮기기 (파일 저장이 막힌 카톡 안 브라우저에서도 된다) =====
 $('#cpOut').addEventListener('click',async()=>{
@@ -667,7 +678,7 @@ $('#bkSnap').addEventListener('click',async()=>{let ks=[];try{ks=(await kvKeys()
 $('#snapList').addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b)return;
   if(!b.classList.contains('arm')){for(const x of $('#snapList').children)x.classList.remove('arm');b.classList.add('arm');b.lastElementChild.textContent='한 번 더 누르면 되돌려요';return}
   const l=await kvGet(b.dataset.s),prev=entries;$('#snapDlg').close();resetForm();
-  if(await mutate(()=>l.slice()))toast(`${b.dataset.s.slice(5)} 기록으로 되돌렸어요`,()=>mutate(()=>prev))});
+  if(await mutate(()=>l.slice()))toast(`${b.dataset.s.slice(5)} 기록으로 되돌렸어요`)});
 $('#snapClose').addEventListener('click',()=>$('#snapDlg').close());
 
 // ===== 로그인과 인터넷 저장 =====
