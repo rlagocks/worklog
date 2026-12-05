@@ -92,7 +92,8 @@ button{cursor:pointer;border:0;background:none}
 .ent .h{font-weight:700;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ent .h.sat{color:var(--sat)}.ent .h.sun{color:var(--sun)}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--card);white-space:nowrap}
-.tag.t0{background:var(--acc);color:var(--on)}.tag.t1{background:var(--ink);color:var(--bg)}
+:root{--lv1:light-dark(#e2a13a,#e8b65a);--lv2:light-dark(#9a76c6,#b89ae0)}
+.tag.t0{background:var(--acc);color:var(--on)}.tag.t1{background:var(--ink);color:var(--bg)}.tag.t2{background:var(--lv1);color:#2a2418}.tag.t3{background:var(--lv2);color:#fff}
 .memo{font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:6px}
 .act{display:flex;gap:2px}
 .act button{min-width:44px;height:40px;font-size:13px;color:var(--mut);border-radius:8px}
@@ -102,8 +103,8 @@ button{cursor:pointer;border:0;background:none}
 .calwd,.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .calwd span{font-size:12px;color:var(--mut);padding:2px 0}
 .calgrid button{aspect-ratio:1;border-radius:10px;font-size:14px;font-variant-numeric:tabular-nums}
-.calgrid button.sat{color:#2f6fdb}.calgrid button.sun{color:var(--accd)}
-.calgrid button.on{background:var(--acc);color:var(--on);font-weight:700}
+.calgrid button.sat{color:var(--sat)}.calgrid button.sun{color:var(--sun)}
+.calgrid button.on{background:var(--lv1);color:#2a2418;font-weight:700}
 .calgrid button.cur{outline:2px solid var(--ink);outline-offset:-2px}
 .empty{padding:28px 0;text-align:center;color:var(--mut);font-size:15px}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 14px}
@@ -117,6 +118,10 @@ button{cursor:pointer;border:0;background:none}
 .mrow{display:grid;grid-template-columns:3.2em minmax(0,1fr) 5.6em;gap:10px;align-items:center;width:100%;min-height:48px;padding:6px 0;border-bottom:1px solid var(--line);text-align:left}
 .mrow .bar{height:14px;border-radius:4px;background:var(--card);overflow:hidden}
 .mrow .bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.mrow .bars{display:flex;flex-direction:column;gap:3px}.mrow .lvb{display:flex;height:9px;gap:2px}.mrow .lvb i{display:block;height:100%;border-radius:3px}.mrow .lvb .a{background:var(--lv1)}.mrow .lvb .b{background:var(--lv2)}
+.mrow .h small{display:block;font-size:11px;font-weight:500;color:var(--mut)}
+.ylg{display:flex;gap:12px;justify-content:flex-end;font-size:12px;color:var(--mut);margin-top:10px}.ylg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--acc)}.ylg .a{background:var(--lv1)}.ylg .b{background:var(--lv2)}
+.hg .v.lv1{background:var(--lv1);color:#2a2418}.hg .v.lv2{background:var(--lv2);color:#fff}
 .mrow.zero{color:var(--mut)}
 .mrow .h{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .mrow.cur .m{color:var(--accd);font-weight:700}
@@ -248,8 +253,8 @@ dialog h3{margin:0 0 6px;font-size:18px}#askB{white-space:pre-line;color:var(--i
     </div>
     <div class="wd" id="wd"></div>
 
-    <div class="lab">작업시간</div>
-    <div class="clock">
+    <div class="lab" id="hLab">작업시간</div>
+    <div class="clock" id="hBox">
       <div class="row">
         <button type="button" class="sq" id="hMinus" aria-label="0.5시간 빼기">−</button>
         <div class="big"><input id="hours" type="number" inputmode="decimal" step="0.5" min="0.5" max="24" aria-label="작업시간"><span>HR</span></div>
@@ -308,7 +313,8 @@ dialog h3{margin:0 0 6px;font-size:18px}#askB{white-space:pre-line;color:var(--i
 <section id="v-year" hidden>
   <div class="nav"><button class="sq" id="yPrev" aria-label="이전 해">‹</button><h2 id="yTitle" class="num"></h2><button class="sq" id="yNext" aria-label="다음 해">›</button></div>
   <div class="tot"><div><div class="k">연 합계</div><div class="v" id="yTot"></div></div><div class="brk" id="yBrk"></div></div>
-  <div id="yList" style="margin-top:12px"></div>
+  <div class="ylg" aria-hidden="true"><span><i></i>시간</span><span><i class="a"></i>연차</span><span><i class="b"></i>조퇴</span></div>
+  <div id="yList" style="margin-top:6px"></div>
 </section>
 </main>
 
@@ -345,6 +351,9 @@ dialog h3{margin:0 0 6px;font-size:18px}#askB{white-space:pre-line;color:var(--i
 {
 const $=s=>document.querySelector(s);
 const TYPES=['잔업','특근','연차','조퇴'];
+// 연차·조퇴는 시간 없이 날짜만 남긴다 (hours 0)
+const LEAVE=['연차','조퇴'],isLeave=t=>LEAVE.includes(t);
+const amt=e=>isLeave(e.type)?e.type:`${fmt(e.hours)}시간`;
 const CHIPS=[0.5,1,1.5,2,2.5,3,3.5,4,5,6,7,8];
 const WD='일월화수목금토';
 const pad=n=>String(n).padStart(2,'0');
@@ -365,7 +374,7 @@ const idb=new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res
   try{const r=indexedDB.open('worklog',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>fin(r.result);r.onerror=()=>fin(null)}catch(e){fin(null)}});
 const kv=async(mode,fn)=>{const db=await idb;if(!db)throw new Error('no idb');return new Promise((res,rej)=>{const t=db.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)})};
 const kvGet=k=>kv('readonly',s=>s.get(k)),kvPut=(k,v)=>kv('readwrite',s=>s.put(v,k)),kvKeys=()=>kv('readonly',s=>s.getAllKeys());
-const okEntry=e=>!!e&&typeof e==='object'&&typeof e.id==='string'&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&+e.hours>0&&+e.hours<=24;
+const okEntry=e=>!!e&&typeof e==='object'&&typeof e.id==='string'&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&(+e.hours>0&&+e.hours<=24||isLeave(e.type)&&+e.hours===0);
 // null = 저장된 게 없음, undefined = 있는데 깨져서 못 읽음
 function lsRead(){let raw;try{raw=localStorage.getItem(LS)}catch(e){return undefined}if(raw===null)return null;
   try{const a=JSON.parse(raw);if(Array.isArray(a))return a}catch(e){}
@@ -397,15 +406,17 @@ const removeE=id=>mutate(l=>l.filter(x=>x.id!==id));
 const sortE=a=>a.slice().sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:(x.ts||0)-(y.ts||0));
 const sum=a=>a.reduce((s,e)=>s+(+e.hours||0),0);
 const byType=a=>{const o={};a.forEach(e=>{o[e.type]=(o[e.type]||0)+(+e.hours||0)});return o};
-const brk=o=>Object.keys(o).sort((a,b)=>TYPES.indexOf(a)-TYPES.indexOf(b)).map(k=>`<div><span class="${tagCls(k)}">${esc(k)}</span> <b class="num">${fmt(o[k])}</b></div>`).join('');
+const brk=l=>{const o={},c={};for(const e of l)if(isLeave(e.type))c[e.type]=(c[e.type]||0)+1;else o[e.type]=(o[e.type]||0)+(+e.hours||0);
+  return Object.keys(o).sort((a,b)=>TYPES.indexOf(a)-TYPES.indexOf(b)).map(k=>`<div><span class="${tagCls(k)}">${esc(k)}</span> <b class="num">${fmt(o[k])}시간</b></div>`).join('')
+    +LEAVE.map(k=>`<div><span class="${tagCls(k)}">${k}</span> <b class="num">${c[k]||0}${k==='연차'?'일':'회'}</b></div>`).join('')};
 
 function entRow(e,showDate){
   const d=parse(e.date),w=d.getDay();
-  const left=showDate?`${d.getMonth()+1}/${d.getDate()}(${WD[w]})`:`${fmt(e.hours)}h`;
+  const lv=isLeave(e.type),left=showDate?`${d.getMonth()+1}/${d.getDate()}(${WD[w]})`:lv?'—':`${fmt(e.hours)}h`;
   const hCls='h'+(showDate&&w===6?' sat':showDate&&w===0?' sun':'');
   return `<div class="ent${st.stamp===e.id?' stamp':''}">
     <div class="${hCls}">${esc(left)}</div>
-    <div style="display:flex;align-items:center;min-width:0">${showDate?`<b class="num" style="margin-right:8px;white-space:nowrap">${esc(fmt(e.hours))}h</b>`:''}<span class="${tagCls(e.type)}">${esc(e.type)}</span><span class="memo">${esc(e.memo||'')}</span></div>
+    <div style="display:flex;align-items:center;min-width:0">${showDate&&!lv?`<b class="num" style="margin-right:8px;white-space:nowrap">${esc(fmt(e.hours))}h</b>`:''}<span class="${tagCls(e.type)}">${esc(e.type)}</span><span class="memo">${esc(e.memo||'')}</span></div>
     <div class="act"><button type="button" data-edit="${esc(e.id)}">수정</button><button type="button" data-del="${esc(e.id)}">삭제</button></div>
   </div>`;
 }
@@ -443,6 +454,7 @@ function calDraw(){
   $('#calGrid').innerHTML=cells;
 }
 function syncCalBox(){
+  $('#hLab').hidden=$('#hBox').hidden=isLeave(st.type);
   if(st.type!=='연차'){$('#calBox').hidden=true;return}
   const wasHidden=$('#calBox').hidden;
   $('#calBox').hidden=false;
@@ -455,7 +467,7 @@ function renderMonth(){
   const list=sortE(entries.filter(e=>e.date.startsWith(key)));
   $('#mTitle').textContent=`${st.mY}년 ${st.mM}월`;
   $('#mTot').innerHTML=`${fmt(sum(list))}<small>시간</small>`;
-  $('#mBrk').innerHTML=brk(byType(list));
+  $('#mBrk').innerHTML=brk(list);
   $('#mList').innerHTML=list.length?list.map(e=>entRow(e,true)).join(''):'<div class="empty">이 달 기록이 없어요</div>';
 }
 
@@ -464,12 +476,14 @@ function renderYear(){
   const list=entries.filter(e=>e.date.startsWith(ys+'-'));
   $('#yTitle').textContent=`${st.yY}년`;
   $('#yTot').innerHTML=`${fmt(sum(list))}<small>시간</small>`;
-  $('#yBrk').innerHTML=brk(byType(list));
-  const ms=Array.from({length:12},(_,i)=>sum(list.filter(e=>e.date.slice(5,7)===pad(i+1))));
-  const mx=Math.max(...ms,1);
+  $('#yBrk').innerHTML=brk(list);
+  const ml=i=>list.filter(e=>e.date.slice(5,7)===pad(i+1)),ms=Array.from({length:12},(_,i)=>sum(ml(i)));
+  const cnt=(i,t)=>ml(i).filter(e=>e.type===t).length,la=Array.from({length:12},(_,i)=>cnt(i,'연차')),lb=Array.from({length:12},(_,i)=>cnt(i,'조퇴'));
+  const mx=Math.max(...ms,1),lmx=Math.max(...la.map((a,i)=>a+lb[i]),1);
   const n=new Date();
-  $('#yList').innerHTML=ms.map((v,i)=>`<button type="button" class="mrow${v?'':' zero'}${st.yY===n.getFullYear()&&i===n.getMonth()?' cur':''}" data-m="${i+1}">
-    <span class="m">${i+1}월</span><span class="bar"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span><span class="h">${fmt(v)} 시간</span></button>`).join('');
+  // 시간 막대 아래에 연차(호박색)·조퇴(보라) 막대를 따로 그린다
+  $('#yList').innerHTML=ms.map((v,i)=>{const a=la[i],b=lb[i];return`<button type="button" class="mrow${v||a||b?'':' zero'}${st.yY===n.getFullYear()&&i===n.getMonth()?' cur':''}" data-m="${i+1}" aria-label="${i+1}월 ${fmt(v)}시간${a?' 연차 '+a+'일':''}${b?' 조퇴 '+b+'회':''}">
+    <span class="m">${i+1}월</span><span class="bars"><span class="bar"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span>${a||b?`<span class="lvb">${a?`<i class="a" style="width:${(a/lmx*100).toFixed(1)}%"></i>`:''}${b?`<i class="b" style="width:${(b/lmx*100).toFixed(1)}%"></i>`:''}</span>`:''}</span><span class="h">${fmt(v)} 시간${a||b?`<small>${[a?'연차 '+a:'',b?'조퇴 '+b:''].filter(Boolean).join(' · ')}</small>`:''}</span></button>`}).join('');
 }
 
 function renderHome(){
@@ -483,10 +497,10 @@ let cgY=now.getFullYear(),cgM=now.getMonth(),hf='';
 const hm=h=>{const m=Math.round(h*60);return pad(Math.floor(m/60))+':'+pad(m%60)};
 const lvl=h=>h>=12?4:h>=10?3:h>=7?2:h>=4?1:0;
 function renderCal(td){const first=new Date(cgY,cgM,1),start=new Date(cgY,cgM,1-(first.getDay()+6)%7),by={};
-  for(const e of entries)if(!hf||e.type===hf)by[e.date]=(by[e.date]||0)+(+e.hours||0);
+  const lvd={};for(const e of entries){if(isLeave(e.type)){if(!hf)lvd[e.date]=e.type}else if(!hf||e.type===hf)by[e.date]=(by[e.date]||0)+(+e.hours||0)}
   let g='',tot=0;
   for(let i=0;i<42;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),h=by[k],o=d.getMonth()!==cgM;if(!o&&h)tot+=h;
-    g+=`<button type="button" data-day="${k}" class="${h?'l'+lvl(h)+' ':''}${o?'o ':''}${k===td?'td':''}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 ${h?fmt(h)+'시간':'기록 없음'}"><span class="n">${d.getDate()}</span>${h?`<span class="v">${hm(h)}</span>`:''}</button>`}
+    g+=`<button type="button" data-day="${k}" class="${h?'l'+lvl(h)+' ':''}${o?'o ':''}${k===td?'td':''}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 ${h?fmt(h)+'시간':lvd[k]||'기록 없음'}"><span class="n">${d.getDate()}</span>${h?`<span class="v">${hm(h)}</span>`:lvd[k]?`<span class="v lv${lvd[k]==='연차'?1:2}">${lvd[k]}</span>`:''}</button>`}
   $('#cg').innerHTML=g;$('#cgTitle').textContent=cgY===now.getFullYear()?`${cgM+1}월`:`${String(cgY).slice(2)}년 ${cgM+1}월`;
   $('#hmMonth').textContent=`${cgM+1}월${hf?' '+hf:''}: ${fmt(tot)}시간`;
   for(const b of document.querySelectorAll('#hmF button')){b.classList.toggle('on',b.dataset.f===hf);b.setAttribute('aria-pressed',b.dataset.f===hf)}}
@@ -550,9 +564,9 @@ $('#calGrid').addEventListener('click',e=>{
 const resetForm=()=>{st.edit=null;st.editTs=0;$('#memo').value=''};
 $('#f').addEventListener('submit',async e=>{
   e.preventDefault();
-  const v=parseFloat($('#hours').value);
-  if(!(v>0&&v<=24)){toast('작업시간은 0.5 ~ 24 사이로 입력하세요');return}
-  st.hours=v;
+  const lv=isLeave(st.type),v=lv?0:parseFloat($('#hours').value);
+  if(!lv&&!(v>0&&v<=24)){toast('작업시간은 0.5 ~ 24 사이로 입력하세요');return}
+  if(!lv)st.hours=v;
   // 같은 날짜에 이미 기록이 있으면(수정 모드가 아니어도) 새로 추가하지 않고 그 기록을 덮어쓴다
   const dup=st.edit?null:entries.find(x=>x.date===st.date);
   const id=st.edit||(dup?dup.id:('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)));
@@ -563,11 +577,11 @@ $('#f').addEventListener('submit',async e=>{
   const gone=st.edit&&!(old&&old.date===st.date)?entries.filter(x=>x.date===st.date&&x.id!==id):[],goneIds=new Set(gone.map(x=>x.id));
   const d=parse(st.date),day=`${d.getMonth()+1}/${d.getDate()}`;
   // 저장하기 전에 한 번 더 묻는다 (덮어쓰거나 다른 날 기록을 대신하면 그 내용도 알려 준다)
-  const what=`${d.getMonth()+1}월 ${d.getDate()}일(${WD[d.getDay()]}) ${fmt(v)}시간 · ${ent.type}${ent.memo?' · '+ent.memo:''}`;
-  const note=gone.length?`이 날 이미 있는 ${fmt(sum(gone))}시간 기록은 지워지고 이 기록으로 바뀌어요.`:dup?`이 날 이미 있는 ${fmt(dup.hours)}시간 기록을 이 내용으로 바꿔요.`:old?`${fmt(old.hours)}시간 · ${old.type} → 이 내용으로 고쳐요.`:'새로 입력해요.';
+  const what=`${d.getMonth()+1}월 ${d.getDate()}일(${WD[d.getDay()]}) ${lv?ent.type:fmt(v)+'시간 · '+ent.type}${ent.memo?' · '+ent.memo:''}`;
+  const note=gone.length?`이 날 이미 있는 ${gone.map(amt).join(', ')} 기록은 지워지고 이 기록으로 바뀌어요.`:dup?`이 날 이미 있는 ${amt(dup)} 기록을 이 내용으로 바꿔요.`:old?`${isLeave(old.type)?old.type:fmt(old.hours)+'시간 · '+old.type} → 이 내용으로 고쳐요.`:'새로 입력해요.';
   if(!await ask(old||dup||gone.length?'이대로 고칠까요?':'이대로 저장할까요?',what+'\n'+note,old||dup||gone.length?'고치기':'저장'))return;
   st.stamp=ent.id;
-  if(await mutate(l=>l.filter(x=>x.id!==id&&!goneIds.has(x.id)).concat(ent))){resetForm();if(gone.length)toast(`${day} 기록을 ${fmt(v)}시간으로 바꿨어요`,()=>mutate(l=>l.filter(x=>x.id!==id&&!goneIds.has(x.id)).concat(old||[],gone)));else if(old)toast(`${fmt(old.hours)}시간 → ${fmt(v)}시간으로 바꿨어요`,()=>save(old));else toast(`${fmt(v)}시간 입력했어요`)}
+  if(await mutate(l=>l.filter(x=>x.id!==id&&!goneIds.has(x.id)).concat(ent))){resetForm();if(gone.length)toast(`${day} 기록을 ${amt(ent)}(으)로 바꿨어요`,()=>mutate(l=>l.filter(x=>x.id!==id&&!goneIds.has(x.id)).concat(old||[],gone)));else if(old)toast(`${amt(old)} → ${amt(ent)}(으)로 바꿨어요`,()=>save(old));else toast(`${amt(ent)} 입력했어요`)}
   render();
 });
 $('#cancel').addEventListener('click',()=>{resetForm();renderInput()});
